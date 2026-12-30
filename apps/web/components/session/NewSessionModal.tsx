@@ -398,7 +398,7 @@ export function NewSessionModal({
 
   const isPickleball = sportId === 'pickleball';
   const submitButtonClass = isPickleball
-    ? 'bg-pickleball hover:bg-orange-500 text-white'
+    ? 'bg-orange-700 hover:bg-orange-800 text-white'
     : 'bg-badminton hover:bg-badminton-dark text-zinc-950';
 
   return (

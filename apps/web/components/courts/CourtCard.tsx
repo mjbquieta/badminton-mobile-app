@@ -131,10 +131,12 @@ export function CourtCard({
   nowMs,
   className = '',
 }: CourtCardProps) {
+  const activeMatchId = activeMatch?.id ?? null;
+  const activeMatchStartedAt = activeMatch?.startedAt ?? null;
   const [liveNow, setLiveNow] = useState<number>(() => nowMs ?? Date.now());
 
   useEffect(() => {
-    if (!activeMatch || nowMs !== undefined) {
+    if (activeMatchId === null || activeMatchStartedAt === null || nowMs !== undefined) {
       return;
     }
     setLiveNow(Date.now());
@@ -142,7 +144,7 @@ export function CourtCard({
       setLiveNow(Date.now());
     }, 1000);
     return () => window.clearInterval(intervalId);
-  }, [activeMatch, nowMs]);
+  }, [activeMatchId, activeMatchStartedAt, nowMs]);
 
   const effectiveNow = nowMs ?? liveNow;
   const bandPinLabel = formatSkillBandPin(court.skillBandMin, court.skillBandMax);
@@ -159,7 +161,7 @@ export function CourtCard({
   const liveDotClass = isPickleball ? 'bg-pickleball-light' : 'bg-badminton';
 
   const openCtaClasses = isPickleball
-    ? 'bg-pickleball text-white hover:bg-orange-500 shadow-lg shadow-orange-950/50'
+    ? 'bg-orange-700 text-white hover:bg-orange-800 shadow-lg shadow-orange-950/50'
     : isBadminton
       ? 'bg-badminton text-zinc-950 hover:bg-emerald-400 shadow-lg shadow-emerald-950/50'
       : 'bg-white text-zinc-950 hover:bg-zinc-200 shadow-lg';
@@ -220,7 +222,9 @@ export function CourtCard({
               className={`h-2 w-2 rounded-full ${liveDotClass}`}
               aria-hidden="true"
             />
-            <span>{formatElapsedTimer(activeMatch.startedAt, effectiveNow)}</span>
+            <span suppressHydrationWarning>
+              {formatElapsedTimer(activeMatch.startedAt, effectiveNow)}
+            </span>
           </div>
         ) : (
           <span

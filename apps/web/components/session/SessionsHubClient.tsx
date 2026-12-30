@@ -119,7 +119,7 @@ export function SessionsHubClient({
             onClick={() => setModalOpen(true)}
             className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold shadow-sm transition-colors ${
               primarySportIsPickleball
-                ? 'bg-pickleball text-white hover:bg-orange-500'
+                ? 'bg-orange-700 text-white hover:bg-orange-800'
                 : 'bg-badminton text-zinc-950 hover:bg-emerald-400'
             }`}
           >
@@ -136,7 +136,7 @@ export function SessionsHubClient({
             <div className="grid grid-cols-1 gap-8 p-6 sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
               <div className="space-y-4">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200">
-                  Split-Contrast Court Studio
+                  Live Multi-Court Queueing
                 </span>
                 <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                   Ready for your first live night?
@@ -152,7 +152,7 @@ export function SessionsHubClient({
                     onClick={() => setModalOpen(true)}
                     className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-colors ${
                       primarySportIsPickleball
-                        ? 'bg-pickleball text-white hover:bg-orange-500'
+                        ? 'bg-orange-700 text-white hover:bg-orange-800'
                         : 'bg-badminton text-zinc-950 hover:bg-emerald-400'
                     }`}
                   >
@@ -296,7 +296,7 @@ export function SessionsHubClient({
                               href={`/sessions/${session.id}`}
                               className={`inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                                 isPickleball
-                                  ? 'bg-pickleball text-white hover:bg-orange-500'
+                                  ? 'bg-orange-700 text-white hover:bg-orange-800'
                                   : 'bg-badminton text-zinc-950 hover:bg-emerald-400'
                               }`}
                             >
