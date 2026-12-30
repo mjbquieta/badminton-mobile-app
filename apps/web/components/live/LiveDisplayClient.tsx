@@ -19,6 +19,7 @@ export interface LiveDisplayClientProps {
 type ConnectionState = 'live' | 'reconnecting' | 'ended';
 
 const POLL_INTERVAL_MS = 5_000;
+const RECONNECT_DELAY_MS = 5_000;
 
 function getSportDisplayName(sportId: SportId): string {
   try {
@@ -209,6 +210,7 @@ export function LiveDisplayClient({
 
     let disposed = false;
     let pollTimer: number | null = null;
+    let reconnectTimer: number | null = null;
     let eventSource: EventSource | null = null;
 
     const encodedCode = encodeURIComponent(shareCode);
@@ -222,12 +224,24 @@ export function LiveDisplayClient({
       }
     };
 
-    const closeAll = () => {
-      stopPolling();
+    const stopReconnect = () => {
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
+    const closeEventSource = () => {
       if (eventSource) {
         eventSource.close();
         eventSource = null;
       }
+    };
+
+    const closeAll = () => {
+      stopPolling();
+      stopReconnect();
+      closeEventSource();
     };
 
     const applySnapshot = (next: LiveDisplayProjection) => {
@@ -275,6 +289,70 @@ export function LiveDisplayClient({
       }, POLL_INTERVAL_MS);
     };
 
+    const scheduleReconnect = () => {
+      if (
+        disposed ||
+        reconnectTimer !== null ||
+        typeof EventSource === 'undefined'
+      ) {
+        return;
+      }
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        if (!disposed) {
+          connectEventSource();
+        }
+      }, RECONNECT_DELAY_MS);
+    };
+
+    const connectEventSource = () => {
+      if (disposed || typeof EventSource === 'undefined') {
+        return;
+      }
+      closeEventSource();
+      const source = new EventSource(streamUrl);
+      eventSource = source;
+
+      source.onopen = () => {
+        if (disposed || eventSource !== source) {
+          return;
+        }
+        stopPolling();
+        stopReconnect();
+        setConnectionState('live');
+      };
+
+      source.addEventListener('snapshot', (event) => {
+        if (disposed || eventSource !== source) {
+          return;
+        }
+        try {
+          const parsed = JSON.parse(
+            (event as MessageEvent<string>).data,
+          ) as LiveDisplayProjection;
+          stopPolling();
+          stopReconnect();
+          applySnapshot(parsed);
+        } catch {
+          // Ignore malformed frame and wait for next update.
+        }
+      });
+
+      source.onerror = () => {
+        if (disposed || eventSource !== source) {
+          return;
+        }
+        setConnectionState('reconnecting');
+        startFallbackPolling();
+        // Browsers do not auto-reconnect after non-200 responses (e.g. 503/500),
+        // which transition EventSource permanently to CLOSED.
+        if (source.readyState === EventSource.CLOSED) {
+          closeEventSource();
+          scheduleReconnect();
+        }
+      };
+    };
+
     if (typeof EventSource === 'undefined') {
       setConnectionState('reconnecting');
       startFallbackPolling();
@@ -284,39 +362,7 @@ export function LiveDisplayClient({
       };
     }
 
-    eventSource = new EventSource(streamUrl);
-
-    eventSource.onopen = () => {
-      if (disposed) {
-        return;
-      }
-      stopPolling();
-      setConnectionState('live');
-    };
-
-    eventSource.addEventListener('snapshot', (event) => {
-      if (disposed) {
-        return;
-      }
-      try {
-        const parsed = JSON.parse(
-          (event as MessageEvent<string>).data,
-        ) as LiveDisplayProjection;
-        stopPolling();
-        applySnapshot(parsed);
-      } catch {
-        // Ignore malformed frame and wait for next update.
-      }
-    });
-
-    eventSource.onerror = () => {
-      if (disposed) {
-        return;
-      }
-      // Do not close EventSource so the browser continues automatic reconnects.
-      setConnectionState('reconnecting');
-      startFallbackPolling();
-    };
+    connectEventSource();
 
     return () => {
       disposed = true;

@@ -2,18 +2,18 @@ import type { LiveDisplayProjection } from '@matchly/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetPublicLiveProjection = vi.fn();
-const mockUnlisten = vi.fn(async () => undefined);
+const mockUnlisten = vi.fn<() => Promise<void>>(async () => undefined);
 let activeNotifyHandler: ((payload: string) => void) | null = null;
-const mockListen = vi.fn(
-  async (
-    _channel: string,
+const mockListen = vi.fn<
+  (
+    channel: string,
     onNotify: (payload: string) => void,
-    _onListen?: () => void,
-  ) => {
-    activeNotifyHandler = onNotify;
-    return { unlisten: mockUnlisten };
-  },
-);
+    onListen?: () => void,
+  ) => Promise<{ unlisten: () => Promise<void> }>
+>(async (_channel, onNotify, _onListen) => {
+  activeNotifyHandler = onNotify;
+  return { unlisten: mockUnlisten };
+});
 
 vi.mock('@matchly/db', () => ({
   SESSION_UPDATE_CHANNEL: 'session_update',
@@ -287,6 +287,86 @@ describe('Live Display Public API & SSE Hub', () => {
 
       await unsub3();
       expect(mockUnlisten).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-establishes Postgres LISTEN when viewer B joins while viewer A unsubscribes mid-connect', async () => {
+      const { subscribeToShareCodeUpdates } = await import('@/lib/sse-hub');
+
+      let resolveFirstListen!: (handle: {
+        unlisten: () => Promise<void>;
+      }) => void;
+      let firstOnNotify: ((payload: string) => void) | undefined;
+      let firstOnListen: (() => void) | undefined;
+      const firstUnlisten = vi.fn<() => Promise<void>>(async () => undefined);
+
+      let secondOnNotify: ((payload: string) => void) | undefined;
+      let secondOnListen: (() => void) | undefined;
+      const secondUnlisten = vi.fn<() => Promise<void>>(async () => undefined);
+
+      mockListen
+        .mockImplementationOnce((_channel, onNotify, onListen) => {
+          firstOnNotify = onNotify;
+          firstOnListen = onListen;
+          return new Promise<{ unlisten: () => Promise<void> }>((resolve) => {
+            resolveFirstListen = resolve;
+          });
+        })
+        .mockImplementationOnce(async (_channel, onNotify, onListen) => {
+          secondOnNotify = onNotify;
+          secondOnListen = onListen;
+          return { unlisten: secondUnlisten };
+        });
+
+      const cbA = vi.fn();
+      const cbB = vi.fn();
+
+      // Viewer A starts connecting while client.listen #1 is still pending.
+      const subAPromise = subscribeToShareCodeUpdates('ABC234', cbA);
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledTimes(1);
+      });
+
+      // Simulate Viewer A unsubscribing (bumping generation) before listen #1 resolves.
+      const hub = (
+        globalThis as {
+          __matchlySseHub?: {
+            subscribers: Map<string, Set<() => void>>;
+            generation: number;
+          };
+        }
+      ).__matchlySseHub!;
+      hub.subscribers.delete('ABC234');
+      hub.generation += 1;
+
+      // Viewer B subscribes while connectA is still in flight.
+      const subBPromise = subscribeToShareCodeUpdates('ABC234', cbB);
+
+      // Now listen #1 resolves with a stale generation and gets unlistened.
+      resolveFirstListen({ unlisten: firstUnlisten });
+
+      const [, unsubB] = await Promise.all([subAPromise, subBPromise]);
+
+      expect(firstUnlisten).toHaveBeenCalledTimes(1);
+      expect(mockListen).toHaveBeenCalledTimes(2);
+
+      // Stale callbacks from listen #1 must be ignored by generation guard.
+      firstOnListen?.();
+      firstOnNotify?.('ABC234');
+      expect(cbB).toHaveBeenCalledTimes(0);
+
+      // Initial onListen on listen #2 records initial attach (no spurious fan-out);
+      // a subsequent onListen signals reconnect and triggers catch-up fan-out.
+      secondOnListen?.();
+      expect(cbB).toHaveBeenCalledTimes(0);
+
+      secondOnNotify?.('ABC234');
+      expect(cbB).toHaveBeenCalledTimes(1);
+
+      secondOnListen?.();
+      expect(cbB).toHaveBeenCalledTimes(2);
+
+      await unsubB();
+      expect(secondUnlisten).toHaveBeenCalledTimes(1);
     });
   });
 

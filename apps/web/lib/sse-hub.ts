@@ -16,7 +16,6 @@ type SseHubState = {
   listenHandle: ListenerHandle | null;
   listenPromise: Promise<void> | null;
   unlistenPromise: Promise<void> | null;
-  hasListenedOnce: boolean;
   generation: number;
 };
 
@@ -32,7 +31,6 @@ function getHubState(): SseHubState {
       listenHandle: null,
       listenPromise: null,
       unlistenPromise: null,
-      hasListenedOnce: false,
       generation: 0,
     };
   }
@@ -145,55 +143,64 @@ function fanOutAll(hub: SseHubState): void {
 }
 
 async function ensureListener(hub: SseHubState): Promise<void> {
-  if (hub.listenHandle) {
-    return;
-  }
-  if (hub.listenPromise) {
-    await hub.listenPromise;
-    return;
-  }
-
-  const startGeneration = hub.generation;
-  const connect = (async () => {
-    // Wait for any in-flight unlisten to finish so it cannot cancel the new listener.
-    if (hub.unlistenPromise) {
-      await hub.unlistenPromise.catch(() => undefined);
+  // Re-check in a loop so a subscriber joining during an aborted in-flight connect
+  // starts a fresh listener instead of being stranded with listenHandle === null.
+  while (!hub.listenHandle && hub.subscribers.size > 0) {
+    if (hub.listenPromise) {
+      await hub.listenPromise;
+      continue;
     }
 
-    if (hub.generation !== startGeneration || hub.subscribers.size === 0) {
-      return;
-    }
+    const startGeneration = hub.generation;
+    let hasListenedOnce = false;
 
-    const client = getSqlClient();
-    const handle = await client.listen(
-      SESSION_UPDATE_CHANNEL,
-      (payload) => {
-        fanOutShareCode(hub, payload);
-      },
-      () => {
-        if (hub.hasListenedOnce) {
-          // Re-sync active viewers after postgres-js auto-reconnects.
-          fanOutAll(hub);
-        } else {
-          hub.hasListenedOnce = true;
-        }
-      },
-    );
+    const connect = (async () => {
+      // Wait for any in-flight unlisten to finish so it cannot cancel the new listener.
+      if (hub.unlistenPromise) {
+        await hub.unlistenPromise.catch(() => undefined);
+      }
 
-    if (hub.generation !== startGeneration || hub.subscribers.size === 0) {
-      await handle.unlisten().catch(() => undefined);
-      return;
-    }
+      if (hub.generation !== startGeneration || hub.subscribers.size === 0) {
+        return;
+      }
 
-    hub.listenHandle = handle;
-  })();
+      const client = getSqlClient();
+      const handle = await client.listen(
+        SESSION_UPDATE_CHANNEL,
+        (payload) => {
+          if (hub.generation !== startGeneration) {
+            return;
+          }
+          fanOutShareCode(hub, payload);
+        },
+        () => {
+          if (hub.generation !== startGeneration) {
+            return;
+          }
+          if (hasListenedOnce) {
+            // Re-sync active viewers after postgres-js auto-reconnects.
+            fanOutAll(hub);
+          } else {
+            hasListenedOnce = true;
+          }
+        },
+      );
 
-  hub.listenPromise = connect;
-  try {
-    await connect;
-  } finally {
-    if (hub.listenPromise === connect) {
-      hub.listenPromise = null;
+      if (hub.generation !== startGeneration || hub.subscribers.size === 0) {
+        await handle.unlisten().catch(() => undefined);
+        return;
+      }
+
+      hub.listenHandle = handle;
+    })();
+
+    hub.listenPromise = connect;
+    try {
+      await connect;
+    } finally {
+      if (hub.listenPromise === connect) {
+        hub.listenPromise = null;
+      }
     }
   }
 }
@@ -204,7 +211,6 @@ function stopListenerIfIdle(hub: SseHubState): Promise<void> {
   }
 
   hub.generation += 1;
-  hub.hasListenedOnce = false;
   const handle = hub.listenHandle;
   hub.listenHandle = null;
 
