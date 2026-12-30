@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Matchly — Multi-Sport Live Queueing',
+    default: 'Matchly - Multi-Sport Live Queueing',
     template: '%s | Matchly',
   },
   description:

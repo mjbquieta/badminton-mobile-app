@@ -61,7 +61,7 @@ function findPlayer(players: SessionPlayer[], id: string): SessionPlayer {
   return found;
 }
 
-describe('applySwapAndDisposition — Laurie flow', () => {
+describe('applySwapAndDisposition (Laurie flow)', () => {
   it('queue_next inserts removed player into the earliest later queued stack with an open compatible slot and clears deferPriority', () => {
     const queueItems = [
       makeQueueItem('q1', { position: 1, kind: 'match' }),

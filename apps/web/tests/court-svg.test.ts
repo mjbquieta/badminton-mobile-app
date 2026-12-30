@@ -299,7 +299,7 @@ describe('CourtCard rendering', () => {
     expect(openHtml).toContain('Load Stack #1 →');
   });
 
-  it('normalizes player levels and skill-band pins for 4-tier scale and renders — for unrated players', async () => {
+  it('normalizes player levels and skill-band pins for 4-tier scale and renders - for unrated players', async () => {
     const { CourtCard } = await import('@/components/courts/CourtCard');
 
     const html = renderToStaticMarkup(
@@ -339,7 +339,7 @@ describe('CourtCard rendering', () => {
     expect(html).toContain('Beg');
     expect(html).toContain('Adv');
     expect(html).toContain('Unrated Guest');
-    expect(html).toContain('—');
+    expect(html).toContain('>-<');
   });
 });
 

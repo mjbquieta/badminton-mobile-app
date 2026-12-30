@@ -133,7 +133,7 @@ function PlayerCourtPill({
             large ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[10px]'
           }`}
         >
-          —
+          -
         </span>
       )}
     </div>

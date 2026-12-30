@@ -399,7 +399,7 @@ export function SettingsClient({
                 Skill Level Scale
               </legend>
               <p className="text-xs text-ink-muted">
-                Switching scales only changes picker display — stored 7-tier
+                Switching scales only changes picker display. Stored 7-tier
                 player ratings remain intact.
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

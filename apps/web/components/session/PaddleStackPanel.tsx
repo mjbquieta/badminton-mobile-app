@@ -374,7 +374,7 @@ export function PaddleStackPanel({
                               normalizeLevelForScale(rawLevel, levelScale),
                               true,
                             )
-                          : '—';
+                          : '-';
 
                       return (
                         <button
@@ -484,7 +484,7 @@ export function PaddleStackPanel({
                                     ),
                                     true,
                                   )
-                                : '—'}
+                                : '-'}
                             </span>
                           </button>
                         ))}

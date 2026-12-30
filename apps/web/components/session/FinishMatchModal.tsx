@@ -148,7 +148,7 @@ export function FinishMatchModal({
               id="finish-match-modal-title"
               className="text-lg font-bold tracking-tight text-ink"
             >
-              Finish Match — {court.name}
+              Finish Match · {court.name}
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               Scores and winner are optional. Leave blank to free the court
@@ -182,7 +182,7 @@ export function FinishMatchModal({
                     <span className="truncate">{player.name}</span>
                     <span className="shrink-0 rounded border border-canvas-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
                       {player.level === null
-                        ? '—'
+                        ? '-'
                         : formatLevelLabel(
                             normalizeLevelForScale(player.level, levelScale),
                             true,
@@ -226,7 +226,7 @@ export function FinishMatchModal({
                     <span className="truncate">{player.name}</span>
                     <span className="shrink-0 rounded border border-canvas-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
                       {player.level === null
-                        ? '—'
+                        ? '-'
                         : formatLevelLabel(
                             normalizeLevelForScale(player.level, levelScale),
                             true,

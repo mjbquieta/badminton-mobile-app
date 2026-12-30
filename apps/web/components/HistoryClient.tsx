@@ -28,7 +28,7 @@ type TimeframeOption = 'all' | '30d';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function formatDuration(startedAt: number, finishedAt: number | null): string {
-  if (!finishedAt || finishedAt <= startedAt) return '—';
+  if (!finishedAt || finishedAt <= startedAt) return '-';
   const totalSeconds = Math.round((finishedAt - startedAt) / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -37,7 +37,7 @@ function formatDuration(startedAt: number, finishedAt: number | null): string {
 }
 
 function formatCompletedAt(timestamp: number | null): string {
-  if (!timestamp) return '—';
+  if (!timestamp) return '-';
   return new Intl.DateTimeFormat(undefined, {
     month: 'short',
     day: 'numeric',
@@ -549,7 +549,7 @@ export function HistoryClient({
                                 </span>
                               ) : (
                                 <span className="text-xs text-ink-subtle">
-                                  —
+                                  -
                                 </span>
                               )}
                             </td>

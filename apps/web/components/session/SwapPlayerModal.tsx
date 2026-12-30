@@ -58,7 +58,7 @@ const DISPOSITION_OPTIONS: ReadonlyArray<{
 }> = [
   {
     value: 'queue_next',
-    title: 'Queue next — fits their level',
+    title: 'Queue next (fits their level)',
     description:
       'Places them into the next compatible open stack or pins them first in the waiting pool.',
     icon: ArrowUp,
@@ -67,7 +67,7 @@ const DISPOSITION_OPTIONS: ReadonlyArray<{
   },
   {
     value: 'queue_last',
-    title: 'Queue last — fits their level',
+    title: 'Queue last (fits their level)',
     description:
       'Moves them to the back of their level rotation so everyone currently waiting plays first.',
     icon: ArrowDown,

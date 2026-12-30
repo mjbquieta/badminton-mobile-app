@@ -234,7 +234,7 @@ export function QueuePanel({
             normalizeLevelForScale(rawLevel, levelScale),
             true,
           )
-        : '—';
+        : '-';
 
     return (
       <button
@@ -537,7 +537,7 @@ export function QueuePanel({
                               normalizeLevelForScale(level, levelScale),
                               true,
                             )
-                          : '—'}
+                          : '-'}
                       </span>
                       <span className="text-[10px] text-ink-subtle tabular-nums">
                         {sessionPlayer.gamesPlayed}G

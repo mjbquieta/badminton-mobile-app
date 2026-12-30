@@ -75,7 +75,7 @@ export default function RegisterPage() {
           Create your club account
         </h2>
         <p className="text-sm text-ink-muted">
-          Set up your sports and courts immediately — no email verification
+          Set up your sports and courts immediately, with no email verification
           wait.
         </p>
       </div>

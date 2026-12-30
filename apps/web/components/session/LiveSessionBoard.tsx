@@ -424,10 +424,10 @@ export function LiveSessionBoard({
         }),
       },
       payload.disposition === 'queue_next'
-        ? 'Swapped — removed player queued next.'
+        ? 'Swapped: removed player queued next.'
         : payload.disposition === 'queue_last'
-          ? 'Swapped — removed player moved to back of band.'
-          : 'Swapped — removed player marked away.',
+          ? 'Swapped: removed player moved to back of band.'
+          : 'Swapped: removed player marked away.',
     );
     setSwapTarget(null);
   }

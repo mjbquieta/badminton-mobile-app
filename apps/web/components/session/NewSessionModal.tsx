@@ -61,7 +61,7 @@ function formatDefaultSessionName(sportDef: SportDefinition): string {
     month: 'short',
     day: 'numeric',
   });
-  return `${sportDef.name} — ${label}`;
+  return `${sportDef.name} (${label})`;
 }
 
 function buildInitialCourts(
@@ -775,7 +775,7 @@ export function NewSessionModal({
                   {missingLevelSelectedCount} selected{' '}
                   {missingLevelSelectedCount === 1 ? 'player is' : 'players are'}{' '}
                   missing a {selectedSportDef.name} rating. Assign levels inline
-                  below (optional — saves straight to your club roster).
+                  below (optional, saves straight to your club roster).
                 </p>
               )}
 
@@ -783,7 +783,7 @@ export function NewSessionModal({
                 <div className="flex items-center gap-3 rounded-xl border border-dashed border-canvas-border bg-canvas-panel px-4 py-5 text-sm text-ink-muted">
                   <Users className="h-5 w-5 shrink-0 opacity-60" />
                   <span>
-                    No club players yet — you can start this session empty and
+                    No club players yet. You can start this session empty and
                     add walk-ins directly from the live board.
                   </span>
                 </div>

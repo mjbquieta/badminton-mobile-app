@@ -341,7 +341,7 @@ export function WaitingPoolPanel({
                     normalizeLevelForScale(rawLevel, levelScale),
                     true,
                   )
-                : '—';
+                : '-';
             const isQueuedNext = sp.deferPriority === 'next';
 
             return (
@@ -436,7 +436,7 @@ export function WaitingPoolPanel({
                       normalizeLevelForScale(rawLevel, levelScale),
                       true,
                     )
-                  : '—';
+                  : '-';
 
               return (
                 <div

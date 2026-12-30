@@ -436,7 +436,7 @@ export default async function HomePage() {
             </span>
             <span>Matchly</span>
             <span className="font-normal text-ink-subtle">
-              — Multi-sport live queueing
+              · Multi-sport live queueing
             </span>
           </div>
           <div className="flex items-center gap-5">

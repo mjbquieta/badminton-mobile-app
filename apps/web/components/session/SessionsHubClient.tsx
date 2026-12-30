@@ -37,7 +37,7 @@ function formatSessionTimestamp(timestampMs: number): string {
 
 function formatSessionDuration(startedAt: number, endedAt: number | null): string {
   if (!endedAt || endedAt <= startedAt) {
-    return '—';
+    return '-';
   }
   const totalMinutes = Math.max(1, Math.round((endedAt - startedAt) / 60_000));
   const hours = Math.floor(totalMinutes / 60);

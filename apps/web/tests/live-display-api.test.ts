@@ -357,7 +357,7 @@ describe('Live Display Public API & SSE Hub', () => {
       expect(html).toContain('Int');
       expect(html).toContain('Adv');
       expect(html).toContain('Beg');
-      expect(html).toContain('—');
+      expect(html).toContain('>-<');
     });
   });
 
@@ -536,9 +536,9 @@ describe('Live Display Public API & SSE Hub', () => {
       assertNoForbiddenKeys(firstPayload);
       expect(firstPayload.updatedAt).toBe(1700000200000);
 
-      // Push update for unrelated share code — ignored.
+      // Push update for unrelated share code (ignored).
       activeNotifyHandler?.('OTHER1');
-      // Push update for normalized share code — emits fresh snapshot.
+      // Push update for normalized share code (emits fresh snapshot).
       activeNotifyHandler?.('ABC234');
 
       const secondChunk = await readChunk(reader);

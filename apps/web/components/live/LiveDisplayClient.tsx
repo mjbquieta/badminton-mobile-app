@@ -56,7 +56,7 @@ function CompactLevelBadge({
   if (level === null) {
     return (
       <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
-        —
+        -
       </span>
     );
   }
@@ -112,7 +112,7 @@ function UpNextCard({
             className={`inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-extrabold tracking-tight ${rankBadgeClasses}`}
           >
             #{index + 1}
-            {isFirst ? ' — Get Ready!' : ''}
+            {isFirst ? ' · Get Ready!' : ''}
           </span>
           <span className="truncate text-xs font-medium text-zinc-300">
             {item.skillBandLabel}

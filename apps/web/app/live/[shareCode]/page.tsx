@@ -25,14 +25,14 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${projection.sessionName} — Live`,
+    title: `${projection.sessionName} - Live`,
     description: `Live court scoreboard for ${projection.clubName} (${projection.sessionName}).`,
   };
 }
 
 /**
  * Public zero-login Live TV Display page.
- * Reads only the sanitized `LiveDisplayProjection` — never requires authentication
+ * Reads only the sanitized `LiveDisplayProjection`; never requires authentication
  * and never leaks private club, email, or gender fields.
  */
 export default async function LiveDisplayPage({ params }: LivePageProps) {
