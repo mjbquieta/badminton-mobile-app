@@ -547,9 +547,9 @@ export function RosterClient({
           </div>
           <form
             onSubmit={handleQuickAdd}
-            className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
+            className="flex flex-wrap items-end gap-3"
           >
-            <div className="md:col-span-3 space-y-1">
+            <div className="w-full space-y-1 sm:w-auto sm:min-w-[200px] sm:flex-[2_1_220px]">
               <label
                 htmlFor="quick-add-name"
                 className="block text-xs font-semibold text-ink-muted"
@@ -568,7 +568,7 @@ export function RosterClient({
               />
             </div>
 
-            <div className="md:col-span-2 space-y-1">
+            <div className="w-full shrink-0 space-y-1 sm:w-28">
               <span className="block text-xs font-semibold text-ink-muted">
                 Gender
               </span>
@@ -599,7 +599,10 @@ export function RosterClient({
             </div>
 
             {enabledSports.map((sport) => (
-              <div key={sport.id} className="md:col-span-2 space-y-1">
+              <div
+                key={sport.id}
+                className="w-full space-y-1 sm:w-auto sm:min-w-[160px] sm:flex-[1_1_170px]"
+              >
                 <label
                   htmlFor={`quick-add-level-${sport.id}`}
                   className="block text-xs font-semibold text-ink-muted"
@@ -626,7 +629,7 @@ export function RosterClient({
               </div>
             ))}
 
-            <div className="flex items-center gap-3 md:col-span-3 md:justify-end">
+            <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:ml-auto sm:w-auto sm:justify-end">
               <label className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs font-medium text-ink-muted">
                 <input
                   type="checkbox"
@@ -1046,7 +1049,9 @@ export function RosterClient({
                     }}
                     className="h-10 w-full rounded-lg border border-canvas-border bg-canvas px-3 text-sm text-ink focus:border-ink focus:bg-canvas-panel focus:outline-none focus:ring-2 focus:ring-ink/10"
                   >
-                    <option value="">Unrated</option>
+                    {!editingPlayer.sportLevels[sport.id] && (
+                      <option value="">Unrated</option>
+                    )}
                     {visibleTiers.map((tier) => (
                       <option key={tier} value={tier}>
                         {tier} · {formatLevelLabel(tier)}

@@ -86,7 +86,34 @@ export function validationErrorResponse(error: z.ZodError): NextResponse {
   );
 }
 
-export function handleApiError(error: unknown, scope: string): NextResponse {
+function getPgErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') {
+    return undefined;
+  }
+  const direct = (error as { code?: unknown }).code;
+  if (typeof direct === 'string') {
+    return direct;
+  }
+  const cause = (error as { cause?: unknown }).cause;
+  if (cause && typeof cause === 'object') {
+    const causeCode = (cause as { code?: unknown }).code;
+    if (typeof causeCode === 'string') {
+      return causeCode;
+    }
+  }
+  return undefined;
+}
+
+export interface HandleApiErrorOptions {
+  invalidIdStatus?: 400 | 404;
+  invalidIdMessage?: string;
+}
+
+export function handleApiError(
+  error: unknown,
+  scope: string,
+  options?: HandleApiErrorOptions,
+): NextResponse {
   if (error instanceof UnauthorizedError) {
     return NextResponse.json({ error: error.message }, { status: 401 });
   }
@@ -104,6 +131,13 @@ export function handleApiError(error: unknown, scope: string): NextResponse {
     error instanceof UnknownSportError
   ) {
     return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (getPgErrorCode(error) === '22P02') {
+    const status = options?.invalidIdStatus ?? 400;
+    const message =
+      options?.invalidIdMessage ??
+      (status === 404 ? 'Resource not found.' : 'Invalid identifier format.');
+    return NextResponse.json({ error: message }, { status });
   }
 
   console.error(`[${scope}] unexpected error`, error);

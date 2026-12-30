@@ -61,7 +61,10 @@ export async function PATCH(
 
     return NextResponse.json({ player: updated }, { status: 200 });
   } catch (error) {
-    return handleApiError(error, 'api/players/[id] PATCH');
+    return handleApiError(error, 'api/players/[id] PATCH', {
+      invalidIdStatus: 404,
+      invalidIdMessage: 'Player not found.',
+    });
   }
 }
 
@@ -87,6 +90,9 @@ export async function DELETE(
 
     return NextResponse.json({ player: archived }, { status: 200 });
   } catch (error) {
-    return handleApiError(error, 'api/players/[id] DELETE');
+    return handleApiError(error, 'api/players/[id] DELETE', {
+      invalidIdStatus: 404,
+      invalidIdMessage: 'Player not found.',
+    });
   }
 }

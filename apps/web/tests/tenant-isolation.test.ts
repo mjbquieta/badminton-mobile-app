@@ -460,5 +460,55 @@ describe('Cross-club tenant isolation & player/history API handlers', () => {
       );
       expect(res2.status).toBe(400);
     });
+
+    it('maps Postgres 22P02 invalid identifier errors to 400 on history/leaderboard and 404 on /api/players/[id]', async () => {
+      const { PATCH, DELETE } = await import('@/app/api/players/[id]/route');
+      const { GET: getHistory } = await import('@/app/api/history/route');
+      const { GET: getLeaderboard } = await import('@/app/api/leaderboard/route');
+
+      mockUpdatePlayer.mockRejectedValueOnce({ code: '22P02' });
+      const patchRes = await PATCH(
+        makeJsonRequest('http://localhost:3000/api/players/not-a-uuid', 'PATCH', {
+          name: 'Test',
+        }),
+        { params: Promise.resolve({ id: 'not-a-uuid' }) },
+      );
+      expect(patchRes.status).toBe(404);
+      await expect(patchRes.json()).resolves.toEqual({
+        error: 'Player not found.',
+      });
+
+      mockArchivePlayer.mockRejectedValueOnce({ cause: { code: '22P02' } });
+      const deleteRes = await DELETE(
+        new Request('http://localhost:3000/api/players/not-a-uuid', {
+          method: 'DELETE',
+        }),
+        { params: Promise.resolve({ id: 'not-a-uuid' }) },
+      );
+      expect(deleteRes.status).toBe(404);
+      await expect(deleteRes.json()).resolves.toEqual({
+        error: 'Player not found.',
+      });
+
+      mockListClubMatches.mockRejectedValueOnce({ code: '22P02' });
+      const historyRes = await getHistory(
+        new Request('http://localhost:3000/api/history?sessionId=not-a-uuid'),
+      );
+      expect(historyRes.status).toBe(400);
+      await expect(historyRes.json()).resolves.toEqual({
+        error: 'Invalid identifier format.',
+      });
+
+      mockGetSportLeaderboard.mockRejectedValueOnce({
+        cause: { code: '22P02' },
+      });
+      const leaderboardRes = await getLeaderboard(
+        new Request('http://localhost:3000/api/leaderboard?sessionId=not-a-uuid'),
+      );
+      expect(leaderboardRes.status).toBe(400);
+      await expect(leaderboardRes.json()).resolves.toEqual({
+        error: 'Invalid identifier format.',
+      });
+    });
   });
 });
