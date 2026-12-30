@@ -185,17 +185,49 @@ describe('@matchly/db schema contract', () => {
     expect(prodCompose).toContain('matchly_internal');
     expect(prodCompose).toContain('internal: true');
     expect(prodCompose).toContain('pg_isready');
+    expect(prodCompose).toContain('$$POSTGRES_USER');
+    expect(prodCompose).toContain('$$POSTGRES_DB');
+    expect(prodCompose).not.toMatch(/(?<!\$)\$POSTGRES_USER/);
+    expect(prodCompose).not.toMatch(/(?<!\$)\$POSTGRES_DB/);
     expect(prodCompose).toContain('matchly_pgdata');
     expect(prodCompose).not.toMatch(/5432/);
 
     const devCompose = fs.readFileSync(path.join(repoRoot, 'docker-compose.dev.yml'), 'utf8');
     expect(devCompose).toContain('127.0.0.1:5432:5432');
     expect(devCompose).toContain('scram-sha-256');
+    expect(devCompose).toContain('$$POSTGRES_USER');
+    expect(devCompose).toContain('$$POSTGRES_DB');
+    expect(devCompose).not.toMatch(/(?<!\$)\$POSTGRES_USER/);
+    expect(devCompose).not.toMatch(/(?<!\$)\$POSTGRES_DB/);
     expect(devCompose).not.toMatch(/0\.0\.0\.0:5432/);
 
     const caddyfile = fs.readFileSync(path.join(repoRoot, 'Caddyfile'), 'utf8');
     expect(caddyfile).toContain('{$MATCHLY_DOMAIN}');
+    expect(caddyfile).toContain('@compressible not path /api/live/*/stream');
+    expect(caddyfile).toContain('encode @compressible gzip zstd');
+    expect(caddyfile).not.toMatch(/^\s*encode\s+gzip/m);
     expect(caddyfile).toContain('reverse_proxy web:3000');
     expect(caddyfile).toContain('flush_interval -1');
+
+    const backupScript = fs.readFileSync(path.join(repoRoot, 'scripts/backup-postgres.sh'), 'utf8');
+    expect(backupScript).toContain(
+      `sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges'`,
+    );
+
+    const envExample = fs.readFileSync(path.join(repoRoot, '.env.example'), 'utf8');
+    const activeEnv = Object.fromEntries(
+      envExample
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#') && line.includes('='))
+        .map((line) => {
+          const idx = line.indexOf('=');
+          return [line.slice(0, idx), line.slice(idx + 1)];
+        }),
+    );
+    const dbUrl = new URL(activeEnv.DATABASE_URL);
+    expect(decodeURIComponent(dbUrl.username)).toBe(activeEnv.POSTGRES_USER);
+    expect(decodeURIComponent(dbUrl.password)).toBe(activeEnv.POSTGRES_PASSWORD);
+    expect(dbUrl.pathname.replace(/^\//, '')).toBe(activeEnv.POSTGRES_DB);
   });
 });

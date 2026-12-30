@@ -37,7 +37,7 @@ trap cleanup EXIT
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Starting backup to ${BACKUP_FILE}"
 
 docker compose -f "${COMPOSE_FILE}" exec -T postgres \
-  pg_dump -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" --clean --if-exists --no-owner --no-privileges \
+  sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges' \
   | gzip -9 > "${TMP_FILE}"
 
 mv "${TMP_FILE}" "${BACKUP_FILE}"
