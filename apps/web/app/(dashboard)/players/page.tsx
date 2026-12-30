@@ -1911,8 +1911,13 @@ function JoinRequestsList({
                         </span>
                         <PlayerLevelBadge level={r.level} size="md" />
                       </div>
+                      {r.invitedBy && (
+                        <p className="text-xs text-light-300 mt-0.5">
+                          Invited by <span className="font-medium text-light-100">{r.invitedBy}</span>
+                        </p>
+                      )}
                       {r.description && (
-                        <p className="text-xs text-light-300 line-clamp-2">
+                        <p className="text-xs text-light-300/70 line-clamp-2">
                           {r.description}
                         </p>
                       )}
@@ -1984,8 +1989,13 @@ function JoinRequestsList({
                         </span>
                         <PlayerLevelBadge level={r.level} size="md" />
                       </div>
+                      {r.invitedBy && (
+                        <p className="text-xs text-light-300 mt-0.5">
+                          Invited by <span className="font-medium text-light-100">{r.invitedBy}</span>
+                        </p>
+                      )}
                       {r.description && (
-                        <p className="text-xs text-light-300 line-clamp-1 mt-0.5">
+                        <p className="text-xs text-light-300/70 line-clamp-1 mt-0.5">
                           {r.description}
                         </p>
                       )}

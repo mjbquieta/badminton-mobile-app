@@ -48,6 +48,7 @@ export default function ConfirmationPage() {
 	const [showJoinForm, setShowJoinForm] = useState(false);
 	const [joinName, setJoinName] = useState("");
 	const [joinLevel, setJoinLevel] = useState<PlayerLevel>(PlayerLevel.INTERMEDIATE);
+	const [joinInvitedBy, setJoinInvitedBy] = useState("");
 	const [joinDescription, setJoinDescription] = useState("");
 	const [joinSubmitting, setJoinSubmitting] = useState(false);
 	const [joinSubmitted, setJoinSubmitted] = useState(false);
@@ -196,13 +197,14 @@ export default function ConfirmationPage() {
 	}
 
 	async function handleJoinRequest() {
-		if (!data || joinName.trim().length < 2) return;
+		if (!data || joinName.trim().length < 2 || joinInvitedBy.trim().length < 2) return;
 		setJoinSubmitting(true);
 		try {
 			const request: JoinRequest = {
 				id: crypto.randomUUID(),
 				name: joinName.trim(),
 				level: joinLevel,
+				invitedBy: joinInvitedBy.trim(),
 				description: joinDescription.trim(),
 				status: "pending",
 				createdAt: Date.now(),
@@ -440,6 +442,20 @@ export default function ConfirmationPage() {
 										</div>
 									</div>
 
+									{/* Invited By */}
+									<div>
+										<label className="text-xs text-light-300 mb-1 block">
+											Who invited you?
+										</label>
+										<input
+											type="text"
+											value={joinInvitedBy}
+											onChange={(e) => setJoinInvitedBy(e.target.value)}
+											placeholder="Name of the person who invited you"
+											className="w-full bg-dark-200 border border-dark-100 rounded-lg px-3 py-2 text-sm text-light-100 placeholder:text-light-300/40 outline-none focus:border-accent/50"
+										/>
+									</div>
+
 									{/* Description */}
 									<div>
 										<label className="text-xs text-light-300 mb-1 block">
@@ -449,7 +465,7 @@ export default function ConfirmationPage() {
 										<textarea
 											value={joinDescription}
 											onChange={(e) => setJoinDescription(e.target.value)}
-											placeholder="e.g. Invited by John, new to badminton..."
+											placeholder="e.g. Additional notes..."
 											rows={2}
 											className="w-full bg-dark-200 border border-dark-100 rounded-lg px-3 py-2 text-sm text-light-100 placeholder:text-light-300/40 outline-none focus:border-accent/50 resize-none"
 										/>
@@ -473,6 +489,7 @@ export default function ConfirmationPage() {
 										onClick={handleJoinRequest}
 										disabled={
 											joinName.trim().length < 2 ||
+											joinInvitedBy.trim().length < 2 ||
 											joinSubmitting ||
 											!!existingRequest ||
 											!!existingPlayer
