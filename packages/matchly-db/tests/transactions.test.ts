@@ -7,7 +7,11 @@ import {
   notifySessionUpdate,
   subscribeToSessionUpdates,
 } from '../src/realtime/notify';
-import { assertPlayersAvailableForQueue } from '../src/repositories/queue-actions';
+import { playersRepo } from '../src/repositories/players';
+import {
+  assertPlayersAvailableForQueue,
+  queueActionsRepo,
+} from '../src/repositories/queue-actions';
 import {
   ConflictError,
   ForbiddenError,
@@ -183,5 +187,45 @@ describe('typed repository errors', () => {
     expect(new ConflictError('taken', '23505').statusCode).toBe(409);
     expect(new ConflictError('taken', '23505').code).toBe('23505');
     expect(new QueueValidationError('bad').statusCode).toBe(400);
+  });
+});
+
+describe('runtime boundary validation', () => {
+  it('rejects invalid status in toggleSessionPlayerStatus with QueueValidationError before hitting DB', async () => {
+    await expect(
+      queueActionsRepo.toggleSessionPlayerStatus(
+        'club-1',
+        'session-1',
+        'player-1',
+        'paused' as 'away',
+      ),
+    ).rejects.toThrow(QueueValidationError);
+  });
+
+  it('rejects invalid disposition in swapQueuePlayerWithDisposition with QueueValidationError before hitting DB', async () => {
+    await expect(
+      queueActionsRepo.swapQueuePlayerWithDisposition('club-1', 'session-1', {
+        targetQueueItemId: 'q-1',
+        removedPlayerId: 'p-1',
+        replacementPlayerId: 'p-2',
+        disposition: 'drop_player' as 'pause_away',
+      }),
+    ).rejects.toThrow(QueueValidationError);
+  });
+
+  it('rejects unregistered sportId keys in playersRepo sportLevels with QueueValidationError', async () => {
+    await expect(
+      playersRepo.createPlayer('club-1', {
+        name: 'Alex',
+        gender: 'MALE',
+        sportLevels: { badmnton: 4 },
+      }),
+    ).rejects.toThrow(QueueValidationError);
+
+    await expect(
+      playersRepo.updatePlayer('club-1', 'player-1', {
+        sportLevels: { squash_unknown: 3 },
+      }),
+    ).rejects.toThrow(QueueValidationError);
   });
 });

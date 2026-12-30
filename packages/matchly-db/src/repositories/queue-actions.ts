@@ -379,6 +379,12 @@ export const queueActionsRepo = {
     playerId: string,
     status: SessionPlayerAvailability,
   ): Promise<SessionBoardState> {
+    if (status !== 'active' && status !== 'away') {
+      throw new QueueValidationError(
+        `Invalid session player status "${String(status)}"; expected "active" or "away"`,
+      );
+    }
+
     return withOwnedActiveSession(clubId, sessionId, async (tx) => {
       const allRows = await tx
         .select()
@@ -885,6 +891,16 @@ export const queueActionsRepo = {
     sessionId: string,
     input: SwapQueuePlayerInput,
   ): Promise<SessionBoardState> {
+    if (
+      input.disposition !== 'queue_next' &&
+      input.disposition !== 'queue_last' &&
+      input.disposition !== 'pause_away'
+    ) {
+      throw new QueueValidationError(
+        `Invalid swap disposition "${String(input.disposition)}"; expected "queue_next", "queue_last", or "pause_away"`,
+      );
+    }
+
     return withOwnedActiveSession(clubId, sessionId, async (tx, session) => {
       const [spRows, activeMatchRows, queuedRows] = await Promise.all([
         tx

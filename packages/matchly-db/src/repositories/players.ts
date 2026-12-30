@@ -1,4 +1,4 @@
-import { getSportDefinition } from '@matchly/core';
+import { UnknownSportError, getSportDefinition } from '@matchly/core';
 import type { Gender, Player, SkillTier, SportId } from '@matchly/types';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
@@ -49,7 +49,15 @@ function validateSportLevels(
   sportLevels: Record<string, SkillTier>,
 ): [SportId, SkillTier][] {
   const entries = Object.entries(sportLevels);
-  for (const [, level] of entries) {
+  for (const [sportId, level] of entries) {
+    try {
+      getSportDefinition(sportId);
+    } catch (error) {
+      if (error instanceof UnknownSportError) {
+        throw new QueueValidationError(error.message);
+      }
+      throw error;
+    }
     assertValidSkillTier(level);
   }
   return entries;
