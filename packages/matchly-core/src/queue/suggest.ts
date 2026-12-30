@@ -246,6 +246,9 @@ export function suggestMatch(
   const levelByPlayerId = new Map<string, SkillTier>();
   const eligible: SessionPlayer[] = [];
   for (const player of waitingPool) {
+    if (levelByPlayerId.has(player.playerId)) {
+      continue;
+    }
     const level = getPlayerLevel(sportLevels, player.playerId);
     if (isLevelInBand(level, bandMin, bandMax) && level !== undefined) {
       levelByPlayerId.set(player.playerId, level);

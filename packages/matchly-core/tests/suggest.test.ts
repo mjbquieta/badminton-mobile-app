@@ -391,4 +391,53 @@ describe('suggestMatch', () => {
     expect(result).not.toBeNull();
     expect(players.map((p) => p.playerId)).toEqual(['p1', 'p2', 'p3', 'p4']);
   });
+
+  it('deduplicates waitingPool entries by playerId, retaining the highest-priority row', () => {
+    const duplicatePlayers = [
+      makePlayer('p1', { gamesPlayed: 0, waitSince: 100 }),
+      makePlayer('p1', { gamesPlayed: 4, waitSince: 900 }),
+      makePlayer('p2', { gamesPlayed: 0, waitSince: 200 }),
+      makePlayer('p3', { gamesPlayed: 0, waitSince: 300 }),
+    ];
+    const sportLevels: Record<string, SkillTier> = {
+      p1: 3,
+      p2: 3,
+      p3: 3,
+      p4: 3,
+      p5: 3,
+    };
+
+    // Only 3 unique eligible players -> must return null instead of placing p1 twice
+    expect(
+      suggestMatch({
+        sessionPlayers: duplicatePlayers,
+        sportLevels,
+        busyPlayerIds: new Set(),
+        recentMatches: [],
+        format: 'doubles',
+        bandMin: 1,
+        bandMax: 7,
+      }),
+    ).toBeNull();
+
+    // With 5 unique players plus a duplicate low-priority p1 row, the high-priority p1 (gamesPlayed: 0)
+    // is retained once (beating p5 at gamesPlayed: 2)
+    const result = suggestMatch({
+      sessionPlayers: [
+        ...duplicatePlayers,
+        makePlayer('p4', { gamesPlayed: 1, waitSince: 400 }),
+        makePlayer('p5', { gamesPlayed: 2, waitSince: 500 }),
+      ],
+      sportLevels,
+      busyPlayerIds: new Set(),
+      recentMatches: [],
+      format: 'doubles',
+      bandMin: 1,
+      bandMax: 7,
+    });
+
+    expect(result).not.toBeNull();
+    const selected = [...result!.teamAPlayerIds, ...result!.teamBPlayerIds].sort();
+    expect(selected).toEqual(['p1', 'p2', 'p3', 'p4']);
+  });
 });
