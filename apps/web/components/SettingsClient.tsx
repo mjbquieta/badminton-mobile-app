@@ -17,6 +17,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CourtDiagram } from '@/components/CourtDiagram';
+import { LevelScaleBreakdown } from '@/components/LevelScaleBreakdown';
 import { SportPill } from '@/components/SportPill';
 import { authClient } from '@/lib/auth-client';
 
@@ -406,7 +407,7 @@ export function SettingsClient({
                   {
                     value: '7-tier' as const,
                     title: '7-tier (Default)',
-                    detail: 'Tiers 1–7 for fine-grained skill-band matching.',
+                    detail: 'Beginner through Pro with High sub-tiers.',
                   },
                   {
                     value: '4-tier' as const,
@@ -418,7 +419,7 @@ export function SettingsClient({
                   return (
                     <label
                       key={option.value}
-                      className={`cursor-pointer rounded-xl border p-4 transition-all ${
+                      className={`cursor-pointer rounded-xl border p-4 transition-all focus-within:ring-2 focus-within:ring-ink/25 ${
                         active
                           ? 'border-ink bg-stage text-white'
                           : 'border-canvas-border bg-canvas text-ink hover:border-zinc-400'
@@ -463,6 +464,7 @@ export function SettingsClient({
                   );
                 })}
               </div>
+              <LevelScaleBreakdown levelScale={levelScale} />
             </fieldset>
 
             <fieldset className="space-y-3">

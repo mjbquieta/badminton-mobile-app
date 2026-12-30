@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CourtDiagram } from '@/components/CourtDiagram';
+import { LevelScaleBreakdown } from '@/components/LevelScaleBreakdown';
 import { authClient } from '@/lib/auth-client';
 
 export interface OnboardingFormProps {
@@ -302,19 +303,19 @@ export function OnboardingForm({
                   {
                     value: '7-tier' as const,
                     title: '7-tier (Default)',
-                    detail: 'Tiers 1–7 for fine-grained skill-band matching.',
+                    detail: 'Beginner through Pro with High sub-tiers.',
                   },
                   {
                     value: '4-tier' as const,
                     title: '4-tier (Simplified)',
-                    detail: 'Beginner, Lower Int, Upper Int, and Advanced.',
+                    detail: 'Beginner, Intermediate, Advanced, and Pro.',
                   },
                 ].map((option) => {
                   const active = levelScale === option.value;
                   return (
                     <label
                       key={option.value}
-                      className={`cursor-pointer rounded-xl border p-4 transition-all ${
+                      className={`cursor-pointer rounded-xl border p-4 transition-all focus-within:ring-2 focus-within:ring-ink/25 ${
                         active
                           ? 'border-ink bg-stage text-white'
                           : 'border-canvas-border bg-canvas text-ink hover:border-zinc-400'
@@ -356,6 +357,7 @@ export function OnboardingForm({
                   );
                 })}
               </div>
+              <LevelScaleBreakdown levelScale={levelScale} />
             </fieldset>
 
             {/* Default Court Count */}
