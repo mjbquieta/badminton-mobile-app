@@ -1,0 +1,399 @@
+import type { LiveDisplayProjection } from '@matchly/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mockGetPublicLiveProjection = vi.fn();
+const mockUnlisten = vi.fn(async () => undefined);
+let activeNotifyHandler: ((payload: string) => void) | null = null;
+const mockListen = vi.fn(
+  async (
+    _channel: string,
+    onNotify: (payload: string) => void,
+    _onListen?: () => void,
+  ) => {
+    activeNotifyHandler = onNotify;
+    return { unlisten: mockUnlisten };
+  },
+);
+
+vi.mock('@matchly/db', () => ({
+  SESSION_UPDATE_CHANNEL: 'session_update',
+  sessionsRepo: {
+    getPublicLiveProjection: mockGetPublicLiveProjection,
+  },
+  getSqlClient: () => ({
+    listen: mockListen,
+  }),
+}));
+
+const FORBIDDEN_KEYS = new Set(['email', 'gender', 'ownerUserId', 'clubId']);
+
+function assertNoForbiddenKeys(value: unknown, path = '$'): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertNoForbiddenKeys(item, `${path}[${index}]`));
+    return;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, entryValue] of Object.entries(value)) {
+      expect(
+        FORBIDDEN_KEYS.has(key),
+        `Found forbidden private key "${key}" at ${path}.${key}`,
+      ).toBe(false);
+      assertNoForbiddenKeys(entryValue, `${path}.${key}`);
+    }
+  }
+}
+
+function makeProjection(
+  overrides: Partial<LiveDisplayProjection> = {},
+): LiveDisplayProjection {
+  return {
+    shareCode: 'ABC234',
+    clubName: 'Smash Lab Club',
+    sessionName: 'Friday Night Open Play',
+    sportId: 'badminton',
+    queueMode: 'skill-band',
+    status: 'active',
+    levelScale: '7-tier',
+    startedAt: 1700000000000,
+    endedAt: null,
+    courts: [
+      {
+        id: 'court-1',
+        name: 'Court 1',
+        format: 'doubles',
+        skillBandMin: 3,
+        skillBandMax: 4,
+        sortOrder: 0,
+        activeMatch: {
+          id: 'match-1',
+          format: 'doubles',
+          teamA: [
+            { id: 'p-1', name: 'Ava', level: 4 },
+            { id: 'p-2', name: 'Ben', level: 3 },
+          ],
+          teamB: [
+            { id: 'p-3', name: 'Chloe', level: 4 },
+            { id: 'p-4', name: 'Dan', level: 3 },
+          ],
+          startedAt: 1700000100000,
+        },
+      },
+    ],
+    upNext: [
+      {
+        id: 'q-1',
+        position: 1,
+        kind: 'match',
+        format: 'doubles',
+        skillBandLabel: 'Intermediate – High Intermediate',
+        skillBandMin: 3,
+        skillBandMax: 4,
+        teamA: [
+          { id: 'p-5', name: 'Eli', level: 3 },
+          { id: 'p-6', name: 'Fay', level: 4 },
+        ],
+        teamB: [
+          { id: 'p-7', name: 'Gus', level: 3 },
+          { id: 'p-8', name: 'Hana', level: 4 },
+        ],
+        isReady: true,
+      },
+    ],
+    waitingOrder: [
+      {
+        id: 'p-9',
+        name: 'Iris',
+        level: 4,
+        gamesPlayed: 1,
+        waitSince: 1700000050000,
+        deferPriority: null,
+      },
+    ],
+    updatedAt: 1700000200000,
+    ...overrides,
+  };
+}
+
+async function readChunk(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): Promise<string> {
+  const result = await reader.read();
+  if (result.done || !result.value) {
+    return '';
+  }
+  return new TextDecoder().decode(result.value);
+}
+
+describe('Live Display Public API & SSE Hub', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    activeNotifyHandler = null;
+    mockUnlisten.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('GET /api/live/[shareCode]', () => {
+    it('returns 404 with no-store when shareCode does not exist', async () => {
+      mockGetPublicLiveProjection.mockResolvedValueOnce(null);
+      const { GET } = await import('@/app/api/live/[shareCode]/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/missing'),
+        { params: Promise.resolve({ shareCode: ' missing ' }) },
+      );
+
+      expect(mockGetPublicLiveProjection).toHaveBeenCalledWith('MISSING');
+      expect(response.status).toBe(404);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ error: 'Live session not found.' });
+    });
+
+    it('returns 200 with Cache-Control: no-store and zero private keys', async () => {
+      // Simulate accidental upstream leakage of private fields to confirm defense-in-depth stripping.
+      const contaminated = {
+        ...makeProjection(),
+        ownerUserId: 'user-secret',
+        clubId: 'club-secret',
+        email: 'owner@club.example',
+        courts: [
+          {
+            ...makeProjection().courts[0],
+            clubId: 'club-secret',
+            activeMatch: {
+              ...makeProjection().courts[0].activeMatch!,
+              teamA: [
+                {
+                  id: 'p-1',
+                  name: 'Ava',
+                  level: 4,
+                  gender: 'FEMALE',
+                  email: 'ava@example.com',
+                },
+                { id: 'p-2', name: 'Ben', level: 3 },
+              ],
+              teamB: [
+                { id: 'p-3', name: 'Chloe', level: 4 },
+                { id: 'p-4', name: 'Dan', level: 3 },
+              ],
+            },
+          },
+        ],
+        waitingOrder: [
+          {
+            ...makeProjection().waitingOrder[0],
+            gender: 'FEMALE',
+            email: 'iris@example.com',
+            clubId: 'club-secret',
+          },
+        ],
+      };
+
+      mockGetPublicLiveProjection.mockResolvedValueOnce(contaminated);
+      const { GET } = await import('@/app/api/live/[shareCode]/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/abc234'),
+        { params: Promise.resolve({ shareCode: 'abc234' }) },
+      );
+
+      expect(mockGetPublicLiveProjection).toHaveBeenCalledWith('ABC234');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+
+      const body = await response.json();
+      assertNoForbiddenKeys(body);
+      expect(body.shareCode).toBe('ABC234');
+      expect(body.clubName).toBe('Smash Lab Club');
+      expect(body.sessionName).toBe('Friday Night Open Play');
+      expect(body.waitingOrder).toHaveLength(1);
+      expect(body.waitingOrder[0]).toEqual({
+        id: 'p-9',
+        name: 'Iris',
+        level: 4,
+        gamesPlayed: 1,
+        waitSince: 1700000050000,
+        deferPriority: null,
+      });
+    });
+
+    it('returns status completed cleanly for ended sessions', async () => {
+      mockGetPublicLiveProjection.mockResolvedValueOnce(
+        makeProjection({
+          status: 'completed',
+          endedAt: 1700003600000,
+          courts: [
+            {
+              ...makeProjection().courts[0],
+              activeMatch: null,
+            },
+          ],
+          upNext: [],
+          waitingOrder: [],
+        }),
+      );
+      const { GET } = await import('@/app/api/live/[shareCode]/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/ABC234'),
+        { params: Promise.resolve({ shareCode: 'ABC234' }) },
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      assertNoForbiddenKeys(body);
+      expect(body.status).toBe('completed');
+      expect(body.endedAt).toBe(1700003600000);
+    });
+  });
+
+  describe('lib/sse-hub single-listener multiplexing', () => {
+    it('shares one Postgres LISTEN connection across viewers and isolates errors', async () => {
+      const { subscribeToShareCodeUpdates } = await import('@/lib/sse-hub');
+
+      const throwingCb = vi.fn(() => {
+        throw new Error('viewer socket already closed');
+      });
+      const healthySameCodeCb = vi.fn();
+      const otherCodeCb = vi.fn();
+
+      const unsub1 = await subscribeToShareCodeUpdates('abc234', throwingCb);
+      const unsub2 = await subscribeToShareCodeUpdates('ABC234', healthySameCodeCb);
+      const unsub3 = await subscribeToShareCodeUpdates('XYZ789', otherCodeCb);
+
+      expect(mockListen).toHaveBeenCalledTimes(1);
+      expect(mockListen).toHaveBeenCalledWith(
+        'session_update',
+        expect.any(Function),
+        expect.any(Function),
+      );
+
+      activeNotifyHandler?.('abc234');
+      expect(throwingCb).toHaveBeenCalledTimes(1);
+      expect(healthySameCodeCb).toHaveBeenCalledTimes(1);
+      expect(otherCodeCb).toHaveBeenCalledTimes(0);
+
+      activeNotifyHandler?.('XYZ789');
+      expect(otherCodeCb).toHaveBeenCalledTimes(1);
+
+      await unsub1();
+      await unsub1(); // idempotent
+      expect(mockUnlisten).not.toHaveBeenCalled();
+
+      await unsub2();
+      expect(mockUnlisten).not.toHaveBeenCalled();
+
+      await unsub3();
+      expect(mockUnlisten).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('GET /api/live/[shareCode]/stream', () => {
+    it('returns 404 without opening a Postgres listener for unknown shareCode', async () => {
+      mockGetPublicLiveProjection.mockResolvedValueOnce(null);
+      const { GET } = await import('@/app/api/live/[shareCode]/stream/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/NOPE99/stream'),
+        { params: Promise.resolve({ shareCode: 'NOPE99' }) },
+      );
+
+      expect(response.status).toBe(404);
+      expect(mockListen).not.toHaveBeenCalled();
+    });
+
+    it('streams initial snapshot, pushes updates, sends 25s ping, and cleans up on abort', async () => {
+      vi.useFakeTimers();
+      const initial = makeProjection({ updatedAt: 1700000200000 });
+      const updated = makeProjection({
+        updatedAt: 1700000250000,
+        sessionName: 'Friday Night Open Play (Updated)',
+      });
+      mockGetPublicLiveProjection
+        .mockResolvedValueOnce(initial)
+        .mockResolvedValueOnce(updated);
+
+      const { GET } = await import('@/app/api/live/[shareCode]/stream/route');
+      const abortController = new AbortController();
+      const request = new Request('http://localhost/api/live/abc234/stream', {
+        signal: abortController.signal,
+      });
+
+      const response = await GET(request, {
+        params: Promise.resolve({ shareCode: 'abc234' }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe(
+        'text/event-stream; charset=utf-8',
+      );
+      expect(response.headers.get('cache-control')).toBe(
+        'no-cache, no-transform',
+      );
+      expect(response.headers.get('connection')).toBe('keep-alive');
+      expect(response.headers.get('x-accel-buffering')).toBe('no');
+
+      const reader = response.body!.getReader();
+      const firstChunk = await readChunk(reader);
+      expect(firstChunk).toMatch(/^event: snapshot\ndata: .+\n\n$/);
+      const firstPayload = JSON.parse(
+        firstChunk.replace(/^event: snapshot\ndata: /, '').trim(),
+      );
+      assertNoForbiddenKeys(firstPayload);
+      expect(firstPayload.updatedAt).toBe(1700000200000);
+
+      // Push update for unrelated share code — ignored.
+      activeNotifyHandler?.('OTHER1');
+      // Push update for normalized share code — emits fresh snapshot.
+      activeNotifyHandler?.('ABC234');
+
+      const secondChunk = await readChunk(reader);
+      expect(secondChunk).toMatch(/^event: snapshot\ndata: .+\n\n$/);
+      const secondPayload = JSON.parse(
+        secondChunk.replace(/^event: snapshot\ndata: /, '').trim(),
+      );
+      assertNoForbiddenKeys(secondPayload);
+      expect(secondPayload.sessionName).toBe('Friday Night Open Play (Updated)');
+
+      // Advance 25 seconds to verify keepalive comment frame.
+      await vi.advanceTimersByTimeAsync(25_000);
+      const pingChunk = await readChunk(reader);
+      expect(pingChunk).toBe(': ping\n\n');
+
+      // Abort request and verify listener unsubscribes cleanly.
+      abortController.abort();
+      await vi.waitFor(() => {
+        expect(mockUnlisten).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('emits snapshot and closes immediately without subscribing when session is completed', async () => {
+      mockGetPublicLiveProjection.mockResolvedValueOnce(
+        makeProjection({ status: 'completed', endedAt: 1700003600000 }),
+      );
+      const { GET } = await import('@/app/api/live/[shareCode]/stream/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/ABC234/stream'),
+        { params: Promise.resolve({ shareCode: 'ABC234' }) },
+      );
+
+      expect(response.status).toBe(200);
+      expect(mockListen).not.toHaveBeenCalled();
+
+      const reader = response.body!.getReader();
+      const firstChunk = await readChunk(reader);
+      expect(firstChunk).toMatch(/^event: snapshot\ndata: .+\n\n$/);
+      const payload = JSON.parse(
+        firstChunk.replace(/^event: snapshot\ndata: /, '').trim(),
+      );
+      assertNoForbiddenKeys(payload);
+      expect(payload.status).toBe('completed');
+
+      const eof = await reader.read();
+      expect(eof.done).toBe(true);
+    });
+  });
+});
