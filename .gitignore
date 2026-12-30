@@ -50,5 +50,6 @@ app-example
 /ios
 /android
 
-# superpowers brainstorming mockups
+# superpowers brainstorming mockups & worktrees
 .superpowers/
+.worktrees/
