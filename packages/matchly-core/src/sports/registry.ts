@@ -20,7 +20,7 @@ export const SPORT_REGISTRY: Readonly<Record<string, SportDefinition>> = Object.
     defaultTargetScore: 21,
     supportedFormats: ['doubles', 'singles'],
     defaultFormat: 'doubles',
-    supportedQueueModes: ['skill-band', 'paddle-stack'],
+    supportedQueueModes: ['skill-band'],
     defaultQueueMode: 'skill-band',
     courtSvgKey: 'badminton',
   },

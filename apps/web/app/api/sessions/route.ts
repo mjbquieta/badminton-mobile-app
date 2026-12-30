@@ -91,6 +91,14 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const sportDef = getSportDefinition(parsed.data.sportId);
     const queueMode = parsed.data.queueMode ?? sportDef.defaultQueueMode;
+    if (!sportDef.supportedQueueModes.includes(queueMode)) {
+      return NextResponse.json(
+        {
+          error: `Queue mode "${queueMode}" is not supported for ${sportDef.name}.`,
+        },
+        { status: 400 },
+      );
+    }
     const sessionName = parsed.data.name ?? `${sportDef.name} Session`;
 
     const board = await sessionsRepo.createSessionWithCourts(club.id, {

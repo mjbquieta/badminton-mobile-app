@@ -538,69 +538,79 @@ export function NewSessionModal({
                 />
               </div>
 
-              <div className="space-y-2 sm:col-span-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  Queueing Mode
-                </span>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {(
-                    [
-                      {
-                        mode: 'skill-band' as QueueMode,
-                        title: 'QM Skill-Band',
-                        desc: 'Smart fairness suggestions filtered by skill tier.',
-                        icon: Sparkles,
-                      },
-                      {
-                        mode: 'paddle-stack' as QueueMode,
-                        title: 'Paddle Stacking',
-                        desc: '4-player rack stacks with quick slot swaps.',
-                        icon: Layers,
-                      },
-                    ] as const
-                  ).map(({ mode, title, desc, icon: Icon }) => {
-                    const selected = queueMode === mode;
-                    const isDefault = selectedSportDef.defaultQueueMode === mode;
-                    return (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => setQueueMode(mode)}
-                        className={`flex flex-col items-start gap-1 rounded-xl border px-3.5 py-3 text-left transition-all ${
-                          selected
-                            ? 'border-stage bg-stage text-white shadow-sm'
-                            : 'border-canvas-border bg-canvas-panel text-ink hover:border-zinc-300'
-                        }`}
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="flex items-center gap-2 text-sm font-bold">
-                            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>{title}</span>
-                          </span>
-                          {isDefault && (
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                selected
-                                  ? 'bg-white/15 text-zinc-200'
-                                  : 'bg-zinc-100 text-ink-muted'
+              {selectedSportDef.supportedQueueModes.length > 1 && (
+                <div className="space-y-2 sm:col-span-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                    Queueing Mode
+                  </span>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          mode: 'skill-band' as QueueMode,
+                          title: 'QM Skill-Band',
+                          desc: 'Smart fairness suggestions filtered by skill tier.',
+                          icon: Sparkles,
+                        },
+                        {
+                          mode: 'paddle-stack' as QueueMode,
+                          title: 'Paddle Stacking',
+                          desc: '4-player rack stacks with quick slot swaps.',
+                          icon: Layers,
+                        },
+                      ] as const
+                    )
+                      .filter(({ mode }) =>
+                        selectedSportDef.supportedQueueModes.includes(mode),
+                      )
+                      .map(({ mode, title, desc, icon: Icon }) => {
+                        const selected = queueMode === mode;
+                        const isDefault =
+                          selectedSportDef.defaultQueueMode === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setQueueMode(mode)}
+                            className={`flex flex-col items-start gap-1 rounded-xl border px-3.5 py-3 text-left transition-all ${
+                              selected
+                                ? 'border-stage bg-stage text-white shadow-sm'
+                                : 'border-canvas-border bg-canvas-panel text-ink hover:border-zinc-300'
+                            }`}
+                          >
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="flex items-center gap-2 text-sm font-bold">
+                                <Icon
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{title}</span>
+                              </span>
+                              {isDefault && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    selected
+                                      ? 'bg-white/15 text-zinc-200'
+                                      : 'bg-zinc-100 text-ink-muted'
+                                  }`}
+                                >
+                                  Default
+                                </span>
+                              )}
+                            </div>
+                            <p
+                              className={`text-xs ${
+                                selected ? 'text-zinc-300' : 'text-ink-subtle'
                               }`}
                             >
-                              Default
-                            </span>
-                          )}
-                        </div>
-                        <p
-                          className={`text-xs ${
-                            selected ? 'text-zinc-300' : 'text-ink-subtle'
-                          }`}
-                        >
-                          {desc}
-                        </p>
-                      </button>
-                    );
-                  })}
+                              {desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
 
             {/* 3. Courts & Optional Skill-Band Pinning */}

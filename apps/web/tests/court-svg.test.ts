@@ -489,29 +489,40 @@ describe('/api/sessions route handlers', () => {
       });
     });
 
-    it('preserves an explicit queueMode override', async () => {
+    it('preserves a supported explicit queueMode override and rejects unsupported modes', async () => {
       const board = makeBoard({
-        sportId: 'badminton',
-        queueMode: 'paddle-stack',
+        sportId: 'pickleball',
+        queueMode: 'skill-band',
       });
       mockCreateSessionWithCourts.mockResolvedValue(board);
 
       const { POST } = await import('@/app/api/sessions/route');
 
-      const response = await POST(
+      const rejected = await POST(
         makeJsonRequest('POST', {
           sportId: 'badminton',
-          name: 'Open Paddle Badminton',
+          name: 'Invalid Paddle Badminton',
           queueMode: 'paddle-stack',
+          courts: [{ name: 'Court 1' }],
+        }),
+      );
+      expect(rejected.status).toBe(400);
+      expect(mockCreateSessionWithCourts).not.toHaveBeenCalled();
+
+      const response = await POST(
+        makeJsonRequest('POST', {
+          sportId: 'pickleball',
+          name: 'Skill-Band Pickleball',
+          queueMode: 'skill-band',
           courts: [{ name: 'Court 1', skillBandMin: 3, skillBandMax: 4 }],
         }),
       );
 
       expect(response.status).toBe(201);
       expect(mockCreateSessionWithCourts).toHaveBeenCalledWith('club-1', {
-        sportId: 'badminton',
-        name: 'Open Paddle Badminton',
-        queueMode: 'paddle-stack',
+        sportId: 'pickleball',
+        name: 'Skill-Band Pickleball',
+        queueMode: 'skill-band',
         courts: [
           {
             name: 'Court 1',
