@@ -1,11 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   transpilePackages: [
-    '@badminton/core',
-    '@badminton/firebase',
-    '@badminton/store',
-    '@badminton/types',
-    '@badminton/ui-shared',
+    '@matchly/types',
+    '@matchly/core',
+    '@matchly/db',
     'qrcode.react',
   ],
 };
