@@ -40,6 +40,7 @@ export type JoinRequest = {
 	name: string;
 	level: PlayerLevel;
 	description: string;
+	invitedBy: string;
 	status: 'pending' | 'approved' | 'rejected';
 	createdAt: number;
 };
