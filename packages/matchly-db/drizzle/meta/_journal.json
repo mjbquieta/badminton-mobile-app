@@ -8,6 +8,13 @@
       "when": 1798604072804,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798605302056,
+      "tag": "0001_add_auth_verifications",
+      "breakpoints": true
     }
   ]
 }

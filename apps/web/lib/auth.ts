@@ -1,4 +1,10 @@
-import { authAccounts, authSessions, authUsers, db } from '@matchly/db';
+import {
+  authAccounts,
+  authSessions,
+  authUsers,
+  authVerifications,
+  db,
+} from '@matchly/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
@@ -17,6 +23,7 @@ export const auth = betterAuth({
       user: authUsers,
       session: authSessions,
       account: authAccounts,
+      verification: authVerifications,
     },
   }),
   emailAndPassword: {

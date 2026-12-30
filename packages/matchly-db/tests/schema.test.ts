@@ -8,10 +8,11 @@ import * as schema from '../src/schema';
 const repoRoot = path.resolve(__dirname, '../../..');
 
 describe('@matchly/db schema contract', () => {
-  it('exports all 11 expected tables with exact PostgreSQL table names', () => {
+  it('exports all 12 expected tables with exact PostgreSQL table names', () => {
     expect(getTableName(schema.authUsers)).toBe('auth_users');
     expect(getTableName(schema.authSessions)).toBe('auth_sessions');
     expect(getTableName(schema.authAccounts)).toBe('auth_accounts');
+    expect(getTableName(schema.authVerifications)).toBe('auth_verifications');
     expect(getTableName(schema.clubs)).toBe('clubs');
     expect(getTableName(schema.players)).toBe('players');
     expect(getTableName(schema.playerSportLevels)).toBe('player_sport_levels');
@@ -22,7 +23,7 @@ describe('@matchly/db schema contract', () => {
     expect(getTableName(schema.matches)).toBe('matches');
   });
 
-  it('defines Better Auth required columns on auth_users, auth_sessions, and auth_accounts', () => {
+  it('defines Better Auth required columns on auth_users, auth_sessions, auth_accounts, and auth_verifications', () => {
     expect(Object.keys(getTableColumns(schema.authUsers)).sort()).toEqual([
       'createdAt',
       'email',
@@ -56,6 +57,14 @@ describe('@matchly/db schema contract', () => {
       'scope',
       'updatedAt',
       'userId',
+    ]);
+    expect(Object.keys(getTableColumns(schema.authVerifications)).sort()).toEqual([
+      'createdAt',
+      'expiresAt',
+      'id',
+      'identifier',
+      'updatedAt',
+      'value',
     ]);
   });
 

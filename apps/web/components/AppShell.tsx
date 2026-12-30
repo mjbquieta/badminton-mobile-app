@@ -32,16 +32,30 @@ export function AppShell({ club, children }: AppShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const hasBadminton = club.enabledSports.includes('badminton');
   const hasPickleball = club.enabledSports.includes('pickleball');
 
   async function handleSignOut() {
     setSigningOut(true);
+    setSignOutError(null);
     try {
-      await authClient.signOut();
+      const result = await authClient.signOut();
+      if (result?.error) {
+        setSignOutError(
+          result.error.message || 'Sign out failed. Please try again.',
+        );
+        return;
+      }
       router.push('/login');
       router.refresh();
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Sign out failed. Please try again.',
+      );
     } finally {
       setSigningOut(false);
     }
@@ -169,6 +183,14 @@ export function AppShell({ club, children }: AppShellProps) {
               </button>
             </div>
           </nav>
+        )}
+        {signOutError && (
+          <div
+            role="alert"
+            className="border-t border-red-500/30 bg-red-950/80 px-4 py-2 text-center text-xs font-medium text-red-200"
+          >
+            {signOutError}
+          </div>
         )}
       </header>
 
