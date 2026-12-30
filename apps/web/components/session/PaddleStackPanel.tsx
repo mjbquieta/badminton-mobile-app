@@ -124,6 +124,21 @@ export function PaddleStackPanel({
   const accentButton = isPickleball
     ? 'bg-orange-700 text-white hover:bg-orange-800'
     : 'bg-badminton text-zinc-950 hover:bg-emerald-400';
+  const activeTargetCard = isPickleball
+    ? 'border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20'
+    : 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20';
+  const fillButtonActive = isPickleball
+    ? 'border-orange-700 bg-orange-700 text-white'
+    : 'border-badminton bg-badminton text-zinc-950';
+  const emptySlotOpen = isPickleball
+    ? 'border-orange-600 bg-orange-100/70 text-orange-950'
+    : 'border-emerald-600 bg-emerald-100/70 text-emerald-950';
+  const emptySlotIdle = isPickleball
+    ? 'border-zinc-300 bg-white/70 text-ink-subtle hover:border-orange-500 hover:bg-orange-50/50 hover:text-orange-900'
+    : 'border-zinc-300 bg-white/70 text-ink-subtle hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-900';
+  const slotPickerBorder = isPickleball
+    ? 'border-orange-200'
+    : 'border-emerald-200';
 
   function moveStack(index: number, delta: -1 | 1) {
     const targetIndex = index + delta;
@@ -265,7 +280,7 @@ export function PaddleStackPanel({
                   ready
                     ? 'border-emerald-300 bg-emerald-50/40'
                     : isActiveTarget
-                      ? 'border-orange-500 bg-orange-50/40 ring-2 ring-orange-500/20'
+                      ? activeTargetCard
                       : 'border-canvas-border bg-canvas'
                 }`}
               >
@@ -302,7 +317,7 @@ export function PaddleStackPanel({
                           }
                           className={`mr-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                             isActiveTarget
-                              ? 'border-orange-700 bg-orange-700 text-white'
+                              ? fillButtonActive
                               : 'border-canvas-border bg-white text-ink-muted hover:text-ink'
                           }`}
                         >
@@ -409,9 +424,7 @@ export function PaddleStackPanel({
                           );
                         }}
                         className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-2 text-center transition-colors disabled:opacity-50 ${
-                          isSlotPickerOpen
-                            ? 'border-orange-600 bg-orange-100/70 text-orange-950'
-                            : 'border-zinc-300 bg-white/70 text-ink-subtle hover:border-orange-500 hover:bg-orange-50/50 hover:text-orange-900'
+                          isSlotPickerOpen ? emptySlotOpen : emptySlotIdle
                         }`}
                       >
                         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -425,7 +438,7 @@ export function PaddleStackPanel({
 
                 {/* Inline Waiting Player Drop Picker when an empty slot is clicked */}
                 {slotPicker?.stackId === stack.id && !ready && !isCompleted && (
-                  <div className="mt-3 space-y-2 rounded-xl border border-orange-200 bg-white p-3">
+                  <div className={`mt-3 space-y-2 rounded-xl border bg-white p-3 ${slotPickerBorder}`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-ink">
                         Drop a waiting player into Stack #{index + 1}

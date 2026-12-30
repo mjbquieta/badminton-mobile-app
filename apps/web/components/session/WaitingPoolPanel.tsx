@@ -301,7 +301,13 @@ export function WaitingPoolPanel({
 
       {/* Drop paddle hint banner in paddle-stack mode */}
       {targetStack && !isCompleted && onDropPaddle && (
-        <div className="flex items-center gap-2 border-b border-orange-200 bg-orange-50 px-4 py-2 text-xs font-medium text-orange-900">
+        <div
+          className={`flex items-center gap-2 border-b px-4 py-2 text-xs font-medium ${
+            isPickleball
+              ? 'border-orange-200 bg-orange-50 text-orange-900'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+          }`}
+        >
           <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
             Tap <strong>+ Stack</strong> on any player to drop their paddle into{' '}
@@ -381,7 +387,11 @@ export function WaitingPoolPanel({
                         type="button"
                         onClick={() => onDropPaddle(sp.playerId)}
                         disabled={isBusy}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-orange-700 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-orange-800 disabled:opacity-50"
+                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                          isPickleball
+                            ? 'bg-orange-700 text-white hover:bg-orange-800'
+                            : 'bg-badminton text-zinc-950 hover:bg-emerald-400'
+                        }`}
                         title={`Drop paddle into Stack #${targetStack.position + 1}`}
                       >
                         <Plus className="h-3 w-3" aria-hidden="true" />

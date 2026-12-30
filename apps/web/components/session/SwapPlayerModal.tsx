@@ -125,10 +125,10 @@ export function SwapPlayerModal({
       return;
     }
     setSearch('');
-    setSelectedReplacementId(isStack ? null : undefined);
+    setSelectedReplacementId(undefined);
     setDisposition(null);
     setError(null);
-  }, [open, queueItem?.id, removedPlayer?.id, isStack]);
+  }, [open, queueItem?.id, removedPlayer?.id]);
 
   useEffect(() => {
     if (!open) {
@@ -190,7 +190,11 @@ export function SwapPlayerModal({
       return;
     }
     if (!replacementReady) {
-      setError('Select a replacement player before confirming.');
+      setError(
+        isStack
+          ? 'Select a replacement player or leave the slot open before confirming.'
+          : 'Select a replacement player before confirming.',
+      );
       return;
     }
     setError(null);
