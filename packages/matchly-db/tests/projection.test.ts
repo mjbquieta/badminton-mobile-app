@@ -384,4 +384,49 @@ describe('buildLiveDisplayProjection', () => {
     expect(projection.status).toBe('completed');
     expect(projection.endedAt).toBe(1_700_003_600_000);
   });
+
+  it('preserves null levels for unrated players in upNext and activeMatch and forwards levelScale', () => {
+    const unratedBoard: SessionBoardState = {
+      ...sampleBoardFixture,
+      levelScale: '4-tier',
+      activeMatches: [
+        {
+          ...sampleBoardFixture.activeMatches[0]!,
+          teamA: [
+            { id: 'p-1', name: 'Alice', level: 4 },
+            { id: 'p-13', name: 'UnratedLate', level: null },
+          ],
+        },
+      ],
+      queueItems: [
+        {
+          id: 'q-unrated',
+          sessionId: 'session-1',
+          position: 0,
+          kind: 'stack',
+          format: 'doubles',
+          skillBandLabel: 'Mix',
+          skillBandMin: 1,
+          skillBandMax: 7,
+          teamAPlayerIds: ['p-13', 'p-5'],
+          teamBPlayerIds: [],
+          status: 'queued',
+          createdAt: 1_700_000_130_000,
+        },
+      ],
+    };
+
+    const projection = buildLiveDisplayProjection(unratedBoard, 1_700_000_200_000);
+    expect(projection.levelScale).toBe('4-tier');
+    expect(projection.courts[0]?.activeMatch?.teamA[1]).toEqual({
+      id: 'p-13',
+      name: 'UnratedLate',
+      level: null,
+    });
+    expect(projection.upNext[0]?.teamA[0]).toEqual({
+      id: 'p-13',
+      name: 'UnratedLate',
+      level: null,
+    });
+  });
 });

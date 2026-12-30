@@ -15,6 +15,13 @@
       "when": 1798605302056,
       "tag": "0001_add_auth_verifications",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798636421623,
+      "tag": "0002_unique_club_owner",
+      "breakpoints": true
     }
   ]
 }

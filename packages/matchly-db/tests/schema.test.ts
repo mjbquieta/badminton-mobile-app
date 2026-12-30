@@ -168,6 +168,10 @@ describe('@matchly/db schema contract', () => {
     expect(clubsConfig.indexes.some((idx) => idx.config.unique && idx.config.name === 'clubs_name_lower_unique')).toBe(
       true,
     );
+    expect(
+      clubsConfig.indexes.some((idx) => idx.config.unique && idx.config.name === 'clubs_owner_user_id_unique'),
+    ).toBe(true);
+    expect(clubsConfig.indexes.some((idx) => idx.config.name === 'clubs_owner_user_id_idx')).toBe(false);
     expect(clubsConfig.foreignKeys.some((fk) => getTableName(fk.reference().foreignTable) === 'auth_users')).toBe(true);
 
     const sessionsConfig = getTableConfig(schema.queueSessions);
@@ -219,6 +223,7 @@ describe('@matchly/db schema contract', () => {
     expect(caddyfile).toContain('flush_interval -1');
 
     const backupScript = fs.readFileSync(path.join(repoRoot, 'scripts/backup-postgres.sh'), 'utf8');
+    expect(backupScript).toContain('umask 077');
     expect(backupScript).toContain(
       `sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges'`,
     );

@@ -52,7 +52,7 @@ export interface SessionCourt {
 export interface MatchPlayerSnapshot {
   id: string;
   name: string;
-  level: SkillTier;
+  level: SkillTier | null;
 }
 
 /** Lifecycle state of a match record. */

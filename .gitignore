@@ -53,3 +53,6 @@ app-example
 # superpowers brainstorming mockups & worktrees
 .superpowers/
 .worktrees/
+
+# local postgres backups
+backups/

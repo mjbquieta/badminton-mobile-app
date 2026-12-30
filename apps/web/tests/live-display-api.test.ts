@@ -247,6 +247,118 @@ describe('Live Display Public API & SSE Hub', () => {
       expect(body.status).toBe('completed');
       expect(body.endedAt).toBe(1700003600000);
     });
+
+    it('preserves null player levels and 4-tier levelScale without fabricating Beginner (1)', async () => {
+      mockGetPublicLiveProjection.mockResolvedValueOnce(
+        makeProjection({
+          levelScale: '4-tier',
+          courts: [
+            {
+              ...makeProjection().courts[0],
+              activeMatch: {
+                id: 'match-null',
+                format: 'singles',
+                teamA: [{ id: 'p-1', name: 'Ava', level: null }],
+                teamB: [{ id: 'p-2', name: 'Ben', level: 4 }],
+                startedAt: 1700000100000,
+              },
+            },
+          ],
+          upNext: [
+            {
+              ...makeProjection().upNext[0],
+              teamA: [{ id: 'p-5', name: 'Eli', level: null }],
+              teamB: [{ id: 'p-7', name: 'Gus', level: 2 }],
+            },
+          ],
+          waitingOrder: [
+            {
+              id: 'p-9',
+              name: 'Iris',
+              level: null,
+              gamesPlayed: 0,
+              waitSince: 1700000050000,
+              deferPriority: null,
+            },
+          ],
+        }),
+      );
+      const { GET } = await import('@/app/api/live/[shareCode]/route');
+
+      const response = await GET(
+        new Request('http://localhost/api/live/ABC234'),
+        { params: Promise.resolve({ shareCode: 'ABC234' }) },
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      assertNoForbiddenKeys(body);
+      expect(body.levelScale).toBe('4-tier');
+      expect(body.courts[0].activeMatch.teamA[0].level).toBeNull();
+      expect(body.upNext[0].teamA[0].level).toBeNull();
+      expect(body.waitingOrder[0].level).toBeNull();
+    });
+
+    it('renders LiveDisplayClient with frozen timer on completed session, 4-tier labels, and null levels', async () => {
+      const React = await import('react');
+      const { renderToStaticMarkup } = await import('react-dom/server');
+      const { LiveDisplayClient } = await import(
+        '@/components/live/LiveDisplayClient'
+      );
+
+      const startedAt = 1_700_000_000_000;
+      const endedAt = startedAt + 125_000; // 02:05
+      const html = renderToStaticMarkup(
+        React.createElement(LiveDisplayClient, {
+          initialProjection: makeProjection({
+            status: 'completed',
+            levelScale: '4-tier',
+            startedAt,
+            endedAt,
+            updatedAt: endedAt + 600_000,
+            courts: [
+              {
+                ...makeProjection().courts[0],
+                activeMatch: {
+                  id: 'match-ended',
+                  format: 'singles',
+                  teamA: [{ id: 'p-1', name: 'Ava', level: 4 }],
+                  teamB: [{ id: 'p-2', name: 'Unrated Ben', level: null }],
+                  startedAt,
+                },
+              },
+            ],
+            upNext: [
+              {
+                ...makeProjection().upNext[0],
+                teamA: [{ id: 'p-5', name: 'Eli', level: 6 }],
+                teamB: [{ id: 'p-7', name: 'Gus', level: null }],
+              },
+            ],
+            waitingOrder: [
+              {
+                id: 'p-9',
+                name: 'Iris',
+                level: 2,
+                gamesPlayed: 1,
+                waitSince: startedAt,
+                deferPriority: null,
+              },
+            ],
+          }),
+        }),
+      );
+
+      expect(html).toContain('02:05');
+      expect(html).toContain('Session Ended');
+      expect(html).not.toContain('H.Int');
+      expect(html).not.toContain('H.Adv');
+      expect(html).not.toContain('H.Beg');
+      expect(html).toContain('Int');
+      expect(html).toContain('Adv');
+      expect(html).toContain('Beg');
+      expect(html).toContain('—');
+    });
   });
 
   describe('lib/sse-hub single-listener multiplexing', () => {

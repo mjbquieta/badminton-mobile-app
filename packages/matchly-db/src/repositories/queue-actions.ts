@@ -1099,9 +1099,12 @@ export const queueActionsRepo = {
           if (!playerName) {
             throw new NotFoundError(`Player "${id}" not found in club roster`);
           }
-          const level = Object.prototype.hasOwnProperty.call(sportLevels, id)
+          const level: SkillTier | null = Object.prototype.hasOwnProperty.call(
+            sportLevels,
+            id,
+          )
             ? sportLevels[id]
-            : 1;
+            : null;
           return { id, name: playerName, level };
         });
 

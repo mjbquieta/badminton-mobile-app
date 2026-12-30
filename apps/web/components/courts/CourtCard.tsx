@@ -1,7 +1,12 @@
 'use client';
 
-import { formatLevelLabel } from '@matchly/core';
-import type { MatchFormat, SkillTier, SportId } from '@matchly/types';
+import { formatLevelLabel, normalizeLevelForScale } from '@matchly/core';
+import type {
+  LevelScale,
+  MatchFormat,
+  SkillTier,
+  SportId,
+} from '@matchly/types';
 import { Check, Pin, Play } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { SportCourtSvg } from './SportCourtSvg';
@@ -10,7 +15,7 @@ import { SportCourtSvg } from './SportCourtSvg';
 export interface CourtCardPlayer {
   id: string;
   name: string;
-  level: SkillTier;
+  level: SkillTier | null;
 }
 
 /** Active match view compatible with both QM Control Desk and Live TV Display. */
@@ -33,6 +38,7 @@ export interface CourtCardCourt {
 
 export interface CourtCardProps {
   sportId: SportId;
+  levelScale?: LevelScale;
   court: CourtCardCourt;
   activeMatch?: CourtCardActiveMatch | null;
   nextQueueLabel?: string | null;
@@ -60,6 +66,7 @@ export function formatElapsedTimer(startedAt: number, nowMs: number): string {
 function formatSkillBandPin(
   min: SkillTier | null,
   max: SkillTier | null,
+  levelScale: LevelScale,
 ): string | null {
   if (min === null || max === null) {
     return null;
@@ -67,19 +74,23 @@ function formatSkillBandPin(
   if (min === 1 && max === 7) {
     return 'Mix';
   }
-  if (min === max) {
-    return formatLevelLabel(min, true);
+  const displayMin = normalizeLevelForScale(min, levelScale);
+  const displayMax = normalizeLevelForScale(max, levelScale);
+  if (displayMin === displayMax) {
+    return formatLevelLabel(displayMin, true);
   }
-  return `${formatLevelLabel(min, true)}–${formatLevelLabel(max, true)}`;
+  return `${formatLevelLabel(displayMin, true)}–${formatLevelLabel(displayMax, true)}`;
 }
 
 function PlayerCourtPill({
   player,
   sportId,
+  levelScale,
   large,
 }: {
   player: CourtCardPlayer;
   sportId: SportId;
+  levelScale: LevelScale;
   large: boolean;
 }) {
   const badgeClasses =
@@ -88,6 +99,11 @@ function PlayerCourtPill({
       : sportId === 'badminton'
         ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
         : 'bg-white/15 text-zinc-200 border-white/20';
+
+  const levelLabel =
+    player.level === null
+      ? null
+      : formatLevelLabel(normalizeLevelForScale(player.level, levelScale), true);
 
   return (
     <div
@@ -103,13 +119,23 @@ function PlayerCourtPill({
       >
         {player.name}
       </span>
-      <span
-        className={`shrink-0 rounded-md border font-bold leading-none ${badgeClasses} ${
-          large ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[10px]'
-        }`}
-      >
-        {formatLevelLabel(player.level, true)}
-      </span>
+      {levelLabel !== null ? (
+        <span
+          className={`shrink-0 rounded-md border font-bold leading-none ${badgeClasses} ${
+            large ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[10px]'
+          }`}
+        >
+          {levelLabel}
+        </span>
+      ) : (
+        <span
+          className={`shrink-0 rounded-md border border-white/10 bg-white/5 font-semibold leading-none text-zinc-400 ${
+            large ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[10px]'
+          }`}
+        >
+          —
+        </span>
+      )}
     </div>
   );
 }
@@ -120,6 +146,7 @@ function PlayerCourtPill({
  */
 export function CourtCard({
   sportId,
+  levelScale = '7-tier',
   court,
   activeMatch = null,
   nextQueueLabel = null,
@@ -147,7 +174,11 @@ export function CourtCard({
   }, [activeMatchId, activeMatchStartedAt, nowMs]);
 
   const effectiveNow = nowMs ?? liveNow;
-  const bandPinLabel = formatSkillBandPin(court.skillBandMin, court.skillBandMax);
+  const bandPinLabel = formatSkillBandPin(
+    court.skillBandMin,
+    court.skillBandMax,
+    levelScale,
+  );
   const displayFormat = activeMatch?.format ?? court.format;
   const isPickleball = sportId === 'pickleball';
   const isBadminton = sportId === 'badminton';
@@ -254,6 +285,7 @@ export function CourtCard({
                     key={player.id}
                     player={player}
                     sportId={sportId}
+                    levelScale={levelScale}
                     large={large}
                   />
                 ))}
@@ -264,6 +296,7 @@ export function CourtCard({
                     key={player.id}
                     player={player}
                     sportId={sportId}
+                    levelScale={levelScale}
                     large={large}
                   />
                 ))}

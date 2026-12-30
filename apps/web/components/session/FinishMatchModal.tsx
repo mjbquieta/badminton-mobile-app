@@ -1,7 +1,16 @@
 'use client';
 
-import { formatLevelLabel, getSportDefinition } from '@matchly/core';
-import type { MatchRecord, SessionCourt, SportId } from '@matchly/types';
+import {
+  formatLevelLabel,
+  getSportDefinition,
+  normalizeLevelForScale,
+} from '@matchly/core';
+import type {
+  LevelScale,
+  MatchRecord,
+  SessionCourt,
+  SportId,
+} from '@matchly/types';
 import { AlertCircle, Check, Trophy, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
@@ -9,6 +18,7 @@ export interface FinishMatchModalProps {
   open: boolean;
   onClose: () => void;
   sportId: SportId;
+  levelScale?: LevelScale;
   court: SessionCourt | null;
   match: MatchRecord | null;
   isBusy: boolean;
@@ -23,6 +33,7 @@ export function FinishMatchModal({
   open,
   onClose,
   sportId,
+  levelScale = '7-tier',
   court,
   match,
   isBusy,
@@ -170,7 +181,12 @@ export function FinishMatchModal({
                   >
                     <span className="truncate">{player.name}</span>
                     <span className="shrink-0 rounded border border-canvas-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
-                      {formatLevelLabel(player.level, true)}
+                      {player.level === null
+                        ? '—'
+                        : formatLevelLabel(
+                            normalizeLevelForScale(player.level, levelScale),
+                            true,
+                          )}
                     </span>
                   </div>
                 ))}
@@ -209,7 +225,12 @@ export function FinishMatchModal({
                   >
                     <span className="truncate">{player.name}</span>
                     <span className="shrink-0 rounded border border-canvas-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
-                      {formatLevelLabel(player.level, true)}
+                      {player.level === null
+                        ? '—'
+                        : formatLevelLabel(
+                            normalizeLevelForScale(player.level, levelScale),
+                            true,
+                          )}
                     </span>
                   </div>
                 ))}

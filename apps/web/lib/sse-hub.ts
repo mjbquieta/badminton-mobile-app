@@ -46,7 +46,7 @@ function sanitizeSnapshot(player: MatchPlayerSnapshot): MatchPlayerSnapshot {
   return {
     id: player.id,
     name: player.name,
-    level: player.level,
+    level: player.level ?? null,
   };
 }
 

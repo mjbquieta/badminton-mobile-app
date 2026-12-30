@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 # Compressed PostgreSQL backup script with 14-day retention rotation.
 # Intended to be run via cron on the EC2 host from the repo root, e.g.:

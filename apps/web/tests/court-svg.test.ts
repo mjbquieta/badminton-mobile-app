@@ -298,6 +298,49 @@ describe('CourtCard rendering', () => {
     expect(openHtml).toContain('#1D4E80');
     expect(openHtml).toContain('Load Stack #1 →');
   });
+
+  it('normalizes player levels and skill-band pins for 4-tier scale and renders — for unrated players', async () => {
+    const { CourtCard } = await import('@/components/courts/CourtCard');
+
+    const html = renderToStaticMarkup(
+      React.createElement(CourtCard, {
+        sportId: 'badminton',
+        levelScale: '4-tier',
+        court: {
+          id: 'court-4tier',
+          name: 'Court 4',
+          format: 'doubles',
+          skillBandMin: 2,
+          skillBandMax: 4,
+        },
+        activeMatch: {
+          id: 'match-4tier',
+          format: 'doubles',
+          teamA: [
+            { id: 'p1', name: 'Alex Tan', level: 4 },
+            { id: 'p2', name: 'Unrated Guest', level: null },
+          ],
+          teamB: [
+            { id: 'p3', name: 'Noah Cruz', level: 2 },
+            { id: 'p4', name: 'Zoe Lim', level: 6 },
+          ],
+          startedAt: 1_700_000_000_000,
+        },
+        nowMs: 1_700_000_030_000,
+        readOnly: true,
+      }),
+    );
+
+    expect(html).toContain('Beg–Int');
+    expect(html).not.toContain('H.Int');
+    expect(html).not.toContain('H.Beg');
+    expect(html).not.toContain('H.Adv');
+    expect(html).toContain('Int');
+    expect(html).toContain('Beg');
+    expect(html).toContain('Adv');
+    expect(html).toContain('Unrated Guest');
+    expect(html).toContain('—');
+  });
 });
 
 describe('/api/sessions route handlers', () => {

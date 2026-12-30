@@ -758,9 +758,15 @@ export function LiveSessionBoard({
                 <CourtCard
                   key={court.id}
                   sportId={board.session.sportId}
+                  levelScale={board.levelScale}
                   court={court}
                   activeMatch={activeMatch}
                   nextQueueLabel={nextQueueLabel}
+                  nowMs={
+                    isCompleted
+                      ? (board.session.endedAt ?? board.session.startedAt)
+                      : undefined
+                  }
                   readOnly={isCompleted}
                   isBusy={busy}
                   onStartNext={
@@ -871,6 +877,7 @@ export function LiveSessionBoard({
         open={finishTarget !== null}
         onClose={() => setFinishTarget(null)}
         sportId={board.session.sportId}
+        levelScale={board.levelScale}
         court={finishTarget?.court ?? null}
         match={finishTarget?.match ?? null}
         isBusy={busy}

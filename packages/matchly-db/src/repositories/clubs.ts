@@ -6,6 +6,7 @@ import { clubs } from '../schema';
 import {
   ConflictError,
   QueueValidationError,
+  getPgConstraintName,
   getPgErrorCode,
 } from './sessions';
 
@@ -59,6 +60,9 @@ function validateDefaultCourtCount(count: number): number {
 
 function rethrowClubWriteError(error: unknown): never {
   if (getPgErrorCode(error) === '23505') {
+    if (getPgConstraintName(error) === 'clubs_owner_user_id_unique') {
+      throw new ConflictError('Club already exists for this account.', '23505');
+    }
     throw new ConflictError('Club name is already taken.', '23505');
   }
   throw error;

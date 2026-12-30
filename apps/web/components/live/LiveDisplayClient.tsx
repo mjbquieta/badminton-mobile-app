@@ -1,7 +1,12 @@
 'use client';
 
-import { formatLevelLabel, getSportDefinition } from '@matchly/core';
+import {
+  formatLevelLabel,
+  getSportDefinition,
+  normalizeLevelForScale,
+} from '@matchly/core';
 import type {
+  LevelScale,
   LiveDisplayProjection,
   LiveDisplayQueueItem,
   SkillTier,
@@ -42,9 +47,11 @@ function getLevelBadgeClasses(sportId: SportId): string {
 function CompactLevelBadge({
   level,
   sportId,
+  levelScale,
 }: {
   level: SkillTier | null;
   sportId: SportId;
+  levelScale: LevelScale;
 }) {
   if (level === null) {
     return (
@@ -59,7 +66,7 @@ function CompactLevelBadge({
         sportId,
       )}`}
     >
-      {formatLevelLabel(level, true)}
+      {formatLevelLabel(normalizeLevelForScale(level, levelScale), true)}
     </span>
   );
 }
@@ -68,10 +75,12 @@ function UpNextCard({
   item,
   index,
   sportId,
+  levelScale,
 }: {
   item: LiveDisplayQueueItem;
   index: number;
   sportId: SportId;
+  levelScale: LevelScale;
 }) {
   const isFirst = index === 0;
   const isPickleball = sportId === 'pickleball';
@@ -139,7 +148,11 @@ function UpNextCard({
                 <span className="max-w-[140px] truncate text-sm font-semibold text-white">
                   {player.name}
                 </span>
-                <CompactLevelBadge level={player.level} sportId={sportId} />
+                <CompactLevelBadge
+                  level={player.level}
+                  sportId={sportId}
+                  levelScale={levelScale}
+                />
               </div>
             ))
           ) : (
@@ -157,7 +170,11 @@ function UpNextCard({
                 <span className="truncate text-sm font-semibold text-white">
                   {player.name}
                 </span>
-                <CompactLevelBadge level={player.level} sportId={sportId} />
+                <CompactLevelBadge
+                  level={player.level}
+                  sportId={sportId}
+                  levelScale={levelScale}
+                />
               </div>
             ))}
           </div>
@@ -175,7 +192,11 @@ function UpNextCard({
                 <span className="truncate text-sm font-semibold text-white">
                   {player.name}
                 </span>
-                <CompactLevelBadge level={player.level} sportId={sportId} />
+                <CompactLevelBadge
+                  level={player.level}
+                  sportId={sportId}
+                  levelScale={levelScale}
+                />
               </div>
             ))}
           </div>
@@ -496,8 +517,14 @@ export function LiveDisplayClient({
                   <CourtCard
                     key={court.id}
                     sportId={projection.sportId}
+                    levelScale={projection.levelScale}
                     court={court}
                     activeMatch={court.activeMatch}
+                    nowMs={
+                      isCompleted
+                        ? (projection.endedAt ?? projection.updatedAt)
+                        : undefined
+                    }
                     readOnly
                     large
                   />
@@ -545,6 +572,7 @@ export function LiveDisplayClient({
                       item={item}
                       index={index}
                       sportId={projection.sportId}
+                      levelScale={projection.levelScale}
                     />
                   ))}
                 </ol>
@@ -605,6 +633,7 @@ export function LiveDisplayClient({
                         <CompactLevelBadge
                           level={player.level}
                           sportId={projection.sportId}
+                          levelScale={projection.levelScale}
                         />
                       </div>
                     </li>

@@ -378,7 +378,7 @@ export function buildLiveDisplayProjection(
       snapshots.push({
         id: player.id,
         name: player.name,
-        level: level ?? 1,
+        level,
       });
     }
     return snapshots;

@@ -51,7 +51,7 @@ export const clubs = pgTable(
   },
   (table) => [
     uniqueIndex('clubs_name_lower_unique').on(sql`lower(${table.name})`),
-    index('clubs_owner_user_id_idx').on(table.ownerUserId),
+    uniqueIndex('clubs_owner_user_id_unique').on(table.ownerUserId),
     check('clubs_level_scale_check', sql`${table.levelScale} IN ('7-tier', '4-tier')`),
     check('clubs_default_court_count_check', sql`${table.defaultCourtCount} >= 1`),
   ],

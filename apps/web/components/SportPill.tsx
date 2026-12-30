@@ -1,4 +1,5 @@
 import type { SportId } from '@matchly/types';
+import React from 'react';
 
 export interface SportPillProps {
   sportId: SportId;
