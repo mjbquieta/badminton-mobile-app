@@ -3,7 +3,10 @@
   "globalDependencies": ["**/.env.*local"],
   "globalEnv": [
     "NEXT_PUBLIC_FIREBASE_*",
-    "EXPO_PUBLIC_FIREBASE_*"
+    "EXPO_PUBLIC_FIREBASE_*",
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL"
   ],
   "tasks": {
     "build": {

@@ -1,5 +1,5 @@
 {
-  "name": "@badminton/web",
+  "name": "@matchly/web",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,23 +8,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@badminton/core": "*",
-    "@badminton/firebase": "*",
-    "@badminton/store": "*",
-    "@badminton/types": "*",
-    "@badminton/ui-shared": "*",
-    "@reduxjs/toolkit": "^2.5.2",
+    "@matchly/core": "*",
+    "@matchly/db": "*",
+    "@matchly/types": "*",
+    "better-auth": "^1.3.0",
+    "lucide-react": "^0.475.0",
     "next": "^15.1.6",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-icons": "^5.5.0",
-    "react-redux": "^9.2.0",
-    "recharts": "^3.7.0",
-    "uuid": "^13.0.0"
+    "zod": "^3.24.2"
   },
   "devDependencies": {
     "@types/node": "^20",
@@ -35,6 +32,7 @@
     "eslint-config-next": "^15.1.6",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "vitest": "^3.0.0"
   }
 }
