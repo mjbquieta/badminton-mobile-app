@@ -39,7 +39,11 @@ const FEATURES = [
 
 export default async function HomePage() {
   let redirectTarget: '/sessions' | '/onboarding' | null = null;
-  if (process.env.DATABASE_URL) {
+  if (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_URL_NON_POOLING
+  ) {
     try {
       const session = await auth.api.getSession({ headers: await headers() });
       if (session?.user?.id) {

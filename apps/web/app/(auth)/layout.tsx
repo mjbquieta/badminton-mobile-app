@@ -13,7 +13,11 @@ export default async function AuthLayout({
   children: React.ReactNode;
 }) {
   let redirectTarget: '/sessions' | '/onboarding' | null = null;
-  if (process.env.DATABASE_URL) {
+  if (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_URL_NON_POOLING
+  ) {
     try {
       const session = await auth.api.getSession({ headers: await headers() });
       if (session?.user?.id) {
@@ -60,7 +64,7 @@ export default async function AuthLayout({
             <div className="inline-flex items-center gap-2 rounded-full border border-stage-border bg-stage-card px-3 py-1 text-xs font-medium text-zinc-300">
               <span className="h-1.5 w-1.5 rounded-full bg-badminton" />
               <span className="h-1.5 w-1.5 rounded-full bg-pickleball" />
-              Split-Contrast Court Studio
+              Live Multi-Court Queueing
             </div>
             <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight">
               Every court, balanced and in motion.

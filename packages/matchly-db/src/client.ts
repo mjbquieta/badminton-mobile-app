@@ -11,17 +11,43 @@ type GlobalDbCache = {
 
 const globalCache = globalThis as typeof globalThis & GlobalDbCache;
 
+/**
+ * Resolve the PostgreSQL connection string from standard or Vercel-managed Neon env vars,
+ * stripping `channel_binding=require` which `postgres.js` does not support.
+ */
+export function resolveDatabaseUrl(): string | undefined {
+  const raw =
+    process.env.DATABASE_URL ??
+    process.env.POSTGRES_URL ??
+    process.env.POSTGRES_PRISMA_URL ??
+    process.env.POSTGRES_URL_NON_POOLING;
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    parsed.searchParams.delete('channel_binding');
+    return parsed.toString();
+  } catch {
+    return raw;
+  }
+}
+
 /** Returns a lazily initialized pooled `postgres` client (also used for `LISTEN/NOTIFY`). */
 export function getSqlClient(): Sql {
   if (!globalCache.__matchlySql) {
-    const databaseUrl = process.env.DATABASE_URL;
+    const databaseUrl = resolveDatabaseUrl();
     if (!databaseUrl) {
-      throw new Error('DATABASE_URL environment variable is not set');
+      throw new Error(
+        'DATABASE_URL environment variable is not set (also checked POSTGRES_URL / POSTGRES_URL_NON_POOLING)',
+      );
     }
+    const isPooled =
+      databaseUrl.includes('-pooler.') ||
+      databaseUrl.includes('pgbouncer=true');
     globalCache.__matchlySql = postgres(databaseUrl, {
       max: 10,
       idle_timeout: 20,
       connect_timeout: 10,
+      ...(isPooled ? { prepare: false } : {}),
     });
   }
   return globalCache.__matchlySql;
